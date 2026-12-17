@@ -43,10 +43,11 @@ The repository workflow at [`.github/workflows/android-apk.yml`](../../.github/w
 
 ### Build locally
 
-The generated WebAssembly runtime is intentionally not checked into this working copy. Build it from the same source first:
+The generated WebAssembly runtime and its wasm-bindgen JavaScript glue must come from the same build; mixing a new `.wasm` with the checked-in `effectcraft_web.js` causes startup failures. They are intentionally not checked into this working copy. Build them from the same source and copy both together:
 
 ```bash
 cargo xtask web
+cp target/web/dist/effectcraft_web.js packaging/android/app/src/main/assets/web/
 cp target/web/dist/effectcraft_web_bg.wasm packaging/android/app/src/main/assets/web/
 ```
 

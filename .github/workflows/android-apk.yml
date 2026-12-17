@@ -93,9 +93,11 @@ jobs:
             exit "$build_status"
           fi
           cat "$RUNNER_TEMP/web-build.log"
-          test -s target/web/dist/effectcraft_web_bg.wasm
-          install -D target/web/dist/effectcraft_web_bg.wasm \
-            packaging/android/app/src/main/assets/web/effectcraft_web_bg.wasm
+          for asset in effectcraft_web.js effectcraft_web_bg.wasm; do
+            test -s "target/web/dist/$asset"
+            install -D "target/web/dist/$asset" \
+              "packaging/android/app/src/main/assets/web/$asset"
+          done
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -106,9 +108,11 @@ jobs:
         working-directory: packaging/android
         run: gradle --no-daemon --stacktrace assembleDebug
 
-      - name: Verify APK contains the WebAssembly runtime
+      - name: Verify APK contains matching WebAssembly glue and runtime
         working-directory: packaging/android
-        run: unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -F "assets/web/effectcraft_web_bg.wasm"
+        run: |
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -F "assets/web/effectcraft_web.js"
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -F "assets/web/effectcraft_web_bg.wasm"
 
       - name: Write build summary
         working-directory: packaging/android

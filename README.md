@@ -2,7 +2,7 @@
 
 > **Working copy:** imported from [duplexspy/effectscraft-unofficial-mobile-port](https://github.com/duplexspy/effectscraft-unofficial-mobile-port) at commit `0b0084a7eab9a53be4483553c5e176094b51e04d`. This branch redesigns the in-app **Mobile** workspace for Android touch use—including larger targets and task navigation—while keeping the same editing engine and full Desktop workspace available.
 >
-> The generated `packaging/android/app/src/main/assets/web/effectcraft_web_bg.wasm` bundle (about 75 MB) is intentionally not included. Build the web target with `cargo xtask web` and place its generated WASM in that Android asset directory before building the APK; see [docs/web.md](docs/web.md).
+> The generated Android WebAssembly files are intentionally not checked in. Build them together with `cargo xtask web` and copy both `effectcraft_web.js` and `effectcraft_web_bg.wasm` from `target/web/dist/` into `packaging/android/app/src/main/assets/web/` before a local APK build; mixing files from different builds breaks startup. See [docs/web.md](docs/web.md) and [packaging/android/README.md](packaging/android/README.md).
 
 <p align="center">
   <img src="assets/app-icon/effectcraft-1024.png" width="128" height="128" alt="EffectCraft Pocket Logo">
