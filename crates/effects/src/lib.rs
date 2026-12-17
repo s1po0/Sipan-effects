@@ -54,6 +54,7 @@ mod perspective;
 mod perspective2;
 pub mod plugin;
 pub mod psim;
+#[path = "puppet.rs"]
 pub mod puppet;
 pub mod roto;
 mod sim;
