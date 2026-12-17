@@ -72,7 +72,20 @@ jobs:
 
       - name: Build WebAssembly runtime
         run: |
-          cargo xtask web
+          set +e
+          cargo xtask web > "$RUNNER_TEMP/web-build.log" 2>&1
+          build_status=$?
+          if [ "$build_status" -ne 0 ]; then
+            tail -n 100 "$RUNNER_TEMP/web-build.log"
+            python3 - "$RUNNER_TEMP/web-build.log" <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")[-12000:]
+          text = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+          print(f"::error title=WebAssembly build diagnostic::{text}")
+          PY
+            exit "$build_status"
+          fi
+          cat "$RUNNER_TEMP/web-build.log"
           test -s target/web/dist/effectcraft_web_bg.wasm
           install -D target/web/dist/effectcraft_web_bg.wasm \
             packaging/android/app/src/main/assets/web/effectcraft_web_bg.wasm
