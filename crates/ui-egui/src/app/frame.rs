@@ -496,6 +496,7 @@ impl EffectcraftApp {
                 && !self.ui.saved_workspaces.contains_key("Default")
             {
                 self.set_workspace("Mobile");
+                self.show_panel(crate::dock::PanelKind::Timeline);
             }
         }
         let mobile = self.ui.workspace == "Mobile";
@@ -573,23 +574,26 @@ impl EffectcraftApp {
 
         let play_label = if self.playback.playing { "Pause" } else { "Play" };
         let controls = if compact {
-            [("Undo", 38.0), ("Redo", 38.0), (play_label, 48.0), ("Desktop", 50.0)]
+            [("Undo", 44.0), ("Redo", 44.0), (play_label, 44.0), ("AddMedia", 44.0), ("Desktop", 44.0)]
         } else {
-            [("Undo", 52.0), ("Redo", 52.0), (play_label, 56.0), ("Desktop", 72.0)]
+            [("Undo", 48.0), ("Redo", 48.0), (play_label, 52.0), ("AddMedia", 76.0), ("Desktop", 68.0)]
         };
         let mut right = rect.max.x - 8.0;
         for (index, (label, width)) in controls.into_iter().enumerate() {
             right -= width;
-            let button_rect = egui::Rect::from_min_size(egui::pos2(right, rect.center().y - 21.0), egui::vec2(width, 42.0));
+            let button_rect = egui::Rect::from_min_size(egui::pos2(right, rect.center().y - 22.0), egui::vec2(width, 44.0));
             let visible_label = if compact {
                 match label {
                     "Undo" => "↶",
                     "Redo" => "↷",
                     "Play" => "▶",
                     "Pause" => "Ⅱ",
+                    "AddMedia" => "+",
                     "Desktop" => "▤",
                     _ => label,
                 }
+            } else if label == "AddMedia" {
+                "Add media"
             } else {
                 label
             };
@@ -597,12 +601,13 @@ impl EffectcraftApp {
                 ui,
                 button_rect,
                 visible_label,
-                index == 2,
+                label == "AddMedia",
                 &t,
                 egui::Id::new(("mobile-header", index)),
             );
-            crate::a11y::button(&response, label, true);
-            self.auto.add_response(&format!("mobile.header.{}", label.to_ascii_lowercase()), &response, label);
+            let accessible_label = if label == "AddMedia" { "Add media" } else { label };
+            crate::a11y::button(&response, accessible_label, true);
+            self.auto.add_response(&format!("mobile.header.{}", label.to_ascii_lowercase()), &response, accessible_label);
             if response.clicked() {
                 match label {
                     "Undo" => {
@@ -621,15 +626,21 @@ impl EffectcraftApp {
                             self.ui.status = error;
                         }
                     }
+                    "AddMedia" => {
+                        let ctx = ui.ctx().clone();
+                        if let Err(error) = crate::menus::invoke(self, &ctx, "file.import", serde_json::json!({})) {
+                            self.ui.status = error;
+                        }
+                    }
                     "Desktop" => self.set_workspace("Default"),
                     _ => {}
                 }
             }
-            right -= 5.0;
+            right -= 4.0;
         }
     }
 
-    /// CapCut-inspired navigation by task, using EffectCraft's existing native panels and engine.
+    /// Task shortcuts keep the common video-editing steps one tap away.
     fn mobile_nav(&mut self, ui: &mut egui::Ui, rect: egui::Rect) {
         use crate::dock::PanelKind;
         let t = self.tokens;
@@ -637,6 +648,7 @@ impl EffectcraftApp {
         painter.rect_filled(rect, 0.0, t.panel_bg);
         painter.line_segment([rect.left_top(), rect.right_top()], egui::Stroke::new(1.0, t.separator));
         let actions = [
+            (PanelKind::Timeline, "Edit", "⌁"),
             (PanelKind::Project, "Media", "▣"),
             (PanelKind::Audio, "Audio", "♪"),
             (PanelKind::Character, "Text", "T"),
@@ -653,22 +665,22 @@ impl EffectcraftApp {
             let active = self.ui.focused == panel;
             let color = if active { t.tab_text_active } else { t.text_dim };
             if active {
-                painter.rect_filled(cell.shrink2(egui::vec2(3.0, 4.0)), 9.0, t.hover);
+                painter.rect_filled(cell.shrink2(egui::vec2(2.0, 4.0)), 9.0, t.hover);
             } else if response.hovered() {
-                painter.rect_filled(cell.shrink2(egui::vec2(3.0, 4.0)), 9.0, t.pressed);
+                painter.rect_filled(cell.shrink2(egui::vec2(2.0, 4.0)), 9.0, t.pressed);
             }
             painter.text(
-                egui::pos2(cell.center().x, cell.min.y + 21.0),
+                egui::pos2(cell.center().x, cell.min.y + 19.0),
                 egui::Align2::CENTER_CENTER,
                 icon,
                 Tokens::medium(17.0),
                 color,
             );
             painter.text(
-                egui::pos2(cell.center().x, cell.min.y + 46.0),
+                egui::pos2(cell.center().x, cell.min.y + 44.0),
                 egui::Align2::CENTER_CENTER,
                 crate::i18n::tr(label),
-                Tokens::ui(11.0),
+                Tokens::ui(10.5),
                 color,
             );
             crate::a11y::button(&response, label, true);

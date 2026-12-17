@@ -28,7 +28,13 @@ This directory contains the complete native Android wrapper, build configuration
    - **Continuous Sliders**: Custom Minimum Width from 360 dp to 1920 dp, and UI Scale / Density Zoom from 50% to 200%.
    - Persistent settings saved across launches via `localStorage` and `SharedPreferences`.
 
-4. **100% CPU & GPU Unrestricted Performance**:
+4. **Simple touch-first editing controls**:
+   - On narrow screens the app opens in a dedicated mobile workspace, with a large preview above the editing area.
+   - The bottom task bar goes straight to **Edit**, **Media**, **Audio**, **Text**, **Effects**, and **Export**—no hunting through desktop menus.
+   - **+ Add media** opens Android's file picker; **Undo**, **Redo**, and **Play/Pause** stay at the top. **Desktop** switches back to the full workspace.
+   - To get started: add a clip, tap **Edit** to work with the timeline, then tap **Export** when ready.
+
+5. **100% CPU & GPU Unrestricted Performance**:
    - `setSustainedPerformanceMode(true)` on Android 7.0+ to lock peak CPU and GPU frequencies and prevent thermal downclocking.
    - Window `FLAG_KEEP_SCREEN_ON` and screen WakeLock API to keep processors active during heavy renders.
    - Priority boost via `Process.THREAD_PRIORITY_URGENT_DISPLAY`.
