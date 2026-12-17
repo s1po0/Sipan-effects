@@ -32,7 +32,18 @@ jobs:
             | tar -xz -C "$RUNNER_TEMP" actionlint
       - name: actionlint
         run: |
-          "$RUNNER_TEMP/actionlint" -color
+          if "$RUNNER_TEMP/actionlint" -color >"$RUNNER_TEMP/actionlint.log" 2>&1; then
+            cat "$RUNNER_TEMP/actionlint.log"
+          else
+            cat "$RUNNER_TEMP/actionlint.log"
+            python3 - "$RUNNER_TEMP/actionlint.log" <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")[-5000:]
+          text = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+          print(f"::error title=actionlint diagnostic::{text}")
+          PY
+            exit 1
+          fi
       - name: shellcheck
         run: shellcheck packaging/*.sh packaging/*/*.sh
       - name: PowerShell
