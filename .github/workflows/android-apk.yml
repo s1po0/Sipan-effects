@@ -1,0 +1,103 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/android-apk.yml"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/**"
+      - "packaging/android/**"
+      - "xtask/**"
+  pull_request:
+    paths:
+      - ".github/workflows/android-apk.yml"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/**"
+      - "packaging/android/**"
+      - "xtask/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      WASM_BINDGEN_VERSION: 0.2.129
+      CARGO_BUILD_JOBS: 4
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and build tools
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Set up Rust and WebAssembly target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: android-web
+
+      - name: Install matching wasm-bindgen CLI
+        run: |
+          if ! { command -v wasm-bindgen >/dev/null && wasm-bindgen --version | grep -Fq "$WASM_BINDGEN_VERSION"; }; then
+            cargo install wasm-bindgen-cli --version "$WASM_BINDGEN_VERSION" --locked
+          fi
+          wasm-bindgen --version
+
+      - name: Build WebAssembly runtime
+        run: |
+          cargo xtask web
+          test -s target/web/dist/effectcraft_web_bg.wasm
+          install -D target/web/dist/effectcraft_web_bg.wasm \
+            packaging/android/app/src/main/assets/web/effectcraft_web_bg.wasm
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Build debug APK
+        working-directory: packaging/android
+        run: gradle --no-daemon --stacktrace assembleDebug
+
+      - name: Verify APK contains the WebAssembly runtime
+        working-directory: packaging/android
+        run: unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -F "assets/web/effectcraft_web_bg.wasm"
+
+      - name: Write build summary
+        working-directory: packaging/android
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          sha256sum "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "\nDebug APK size: $(du -h "$APK" | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: effectcraft-pocket-debug-apk
+          path: packaging/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
