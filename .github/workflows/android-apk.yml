@@ -1,0 +1,163 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish this debug APK as a public GitHub Release"
+        type: boolean
+        required: true
+        default: false
+  push:
+    paths:
+      - ".github/workflows/android-apk.yml"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/**"
+      - "packaging/android/**"
+      - "xtask/**"
+  pull_request:
+    paths:
+      - ".github/workflows/android-apk.yml"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/**"
+      - "packaging/android/**"
+      - "xtask/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      WASM_BINDGEN_VERSION: 0.2.129
+      CARGO_BUILD_JOBS: 2
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4.0.4
+        with:
+          accept-android-sdk-licenses: true
+          packages: "platform-tools"
+
+      - name: Install Android platform and build tools
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Set up Rust and WebAssembly target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: android-web
+
+      - name: Install matching wasm-bindgen CLI
+        run: |
+          if ! { command -v wasm-bindgen >/dev/null && wasm-bindgen --version | grep -Fq "$WASM_BINDGEN_VERSION"; }; then
+            cargo install wasm-bindgen-cli --version "$WASM_BINDGEN_VERSION" --locked
+          fi
+          wasm-bindgen --version
+
+      - name: Build WebAssembly runtime
+        run: |
+          set +e
+          cargo xtask web > "$RUNNER_TEMP/web-build.log" 2>&1
+          build_status=$?
+          if [ "$build_status" -ne 0 ]; then
+            {
+              echo "cargo xtask web exited with status $build_status"
+              free -h
+              df -h "$GITHUB_WORKSPACE"
+              tail -n 35 "$RUNNER_TEMP/web-build.log"
+            } > "$RUNNER_TEMP/web-build-diagnostic.txt"
+            cat "$RUNNER_TEMP/web-build-diagnostic.txt"
+            python3 - "$RUNNER_TEMP/web-build-diagnostic.txt" <<'PY'
+          import pathlib, re, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="replace")[-5000:]
+          text = re.sub(chr(27) + r"\[[0-9;]*[A-Za-z]", "", text)
+          text = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+          print(f"::error title=WebAssembly build diagnostic::{text}")
+          PY
+            exit "$build_status"
+          fi
+          cat "$RUNNER_TEMP/web-build.log"
+          for asset in effectcraft_web.js effectcraft_web_bg.wasm; do
+            test -s "target/web/dist/$asset"
+            install -D "target/web/dist/$asset" \
+              "packaging/android/app/src/main/assets/web/$asset"
+          done
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Build debug APK
+        working-directory: packaging/android
+        run: gradle --no-daemon --stacktrace assembleDebug
+
+      - name: Verify APK contains matching WebAssembly glue and runtime
+        working-directory: packaging/android
+        run: |
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -F "assets/web/effectcraft_web.js"
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -F "assets/web/effectcraft_web_bg.wasm"
+
+      - name: Write build summary
+        working-directory: packaging/android
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          sha256sum "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
+          printf '\nDebug APK size: %s\n' "$(du -h "$APK" | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: effectcraft-pocket-debug-apk
+          path: packaging/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish public Android debug APK
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: effectcraft-pocket-debug-apk
+          path: artifacts
+
+      - name: Publish direct APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="android-debug-${GITHUB_SHA::7}"
+          gh release create "$tag" artifacts/app-debug.apk \
+            --title "EffectCraft Pocket Android debug (${GITHUB_SHA::7})" \
+            --notes "Public test build for Android. This is a debug APK, not a stable release." \
+            --prerelease \
+            --target "$GITHUB_SHA"
+          printf 'Direct APK URL: https://github.com/%s/releases/download/%s/app-debug.apk\n' "$GITHUB_REPOSITORY" "$tag" >> "$GITHUB_STEP_SUMMARY"

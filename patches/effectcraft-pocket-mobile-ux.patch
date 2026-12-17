@@ -1,0 +1,566 @@
+diff --git a/crates/ui-egui/src/app.rs b/crates/ui-egui/src/app.rs
+index 66387bc..8512195 100644
+--- a/crates/ui-egui/src/app.rs
++++ b/crates/ui-egui/src/app.rs
+@@ -104,6 +104,7 @@ impl EffectcraftApp {
+             pointer_comp: None,
+             dialog_state: Default::default(),
+             integrated_titlebar: false,
++            mobile_layout_checked: false,
+             audio: None,
+             scrub: None,
+             meter: Default::default(),
+diff --git a/crates/ui-egui/src/app/frame.rs b/crates/ui-egui/src/app/frame.rs
+index c3a5bfb..c4b7b3e 100644
+--- a/crates/ui-egui/src/app/frame.rs
++++ b/crates/ui-egui/src/app/frame.rs
+@@ -446,6 +446,14 @@ impl EffectcraftApp {
+     /// The panels, menus, dialogs and overlays of one pass.
+     fn frame(&mut self, ui: &mut egui::Ui) {
+         let ctx = ui.ctx().clone();
++        let mobile = self.ui.workspace == "Mobile";
++        let preference_scale = self.session.prefs.appearance.ui_scale as f32 / 100.0;
++        ctx.set_zoom_factor(if mobile { preference_scale.max(1.2) } else { preference_scale });
++        ctx.all_styles_mut(|style| {
++            style.spacing.item_spacing = if mobile { egui::vec2(8.0, 8.0) } else { egui::vec2(6.0, 4.0) };
++            style.spacing.button_padding = if mobile { egui::vec2(12.0, 8.0) } else { egui::vec2(8.0, 3.0) };
++            style.spacing.interact_size.y = if mobile { 44.0 } else { 22.0 };
++        });
+         if self.session.script_ui.render_host.is_some() {
+             self.auto.begin_frame();
+             ui.vertical_centered(|ui| {
+@@ -481,6 +489,16 @@ impl EffectcraftApp {
+         }
+         let t = self.tokens;
+         let full = ui.max_rect();
++        if !self.mobile_layout_checked {
++            self.mobile_layout_checked = true;
++            if (320.0..=640.0).contains(&full.width())
++                && self.ui.workspace == "Default"
++                && !self.ui.saved_workspaces.contains_key("Default")
++            {
++                self.set_workspace("Mobile");
++            }
++        }
++        let mobile = self.ui.workspace == "Mobile";
+         if self.dialog.is_some() {
+             ui.disable();
+             // A dialog that edits what is behind it live (Preview) leaves the window at full
+@@ -490,22 +508,36 @@ impl EffectcraftApp {
+             }
+         }
+         ui.painter().rect_filled(full, 0.0, t.app_bg);
+-        let mut top = full.min.y;
+-        if self.ui.show_menu_bar {
+-            let mb = egui::Rect::from_min_size(full.min, egui::vec2(full.width(), 24.0));
+-            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(mb));
+-            child.painter().rect_filled(mb, 0.0, t.header_bg);
+-            menus::menu_bar(self, &mut child);
+-            top = mb.max.y;
+-        }
+-        let header_h = 40.0;
+-        let header = egui::Rect::from_min_size(egui::pos2(full.min.x, top), egui::vec2(full.width(), header_h));
+-        header::show(self, ui, header);
+-        let body = egui::Rect::from_min_max(egui::pos2(full.min.x + 4.0, header.max.y + 2.0), egui::pos2(full.max.x - 4.0, full.max.y - 4.0));
++        let (top, nav_h) = if mobile {
++            let header = egui::Rect::from_min_size(full.min, egui::vec2(full.width(), 52.0));
++            self.mobile_header(ui, header);
++            (header.max.y, 64.0)
++        } else {
++            let mut top = full.min.y;
++            if self.ui.show_menu_bar {
++                let mb = egui::Rect::from_min_size(full.min, egui::vec2(full.width(), 24.0));
++                let mut child = ui.new_child(egui::UiBuilder::new().max_rect(mb));
++                child.painter().rect_filled(mb, 0.0, t.header_bg);
++                menus::menu_bar(self, &mut child);
++                top = mb.max.y;
++            }
++            let header_h = 40.0;
++            let header = egui::Rect::from_min_size(egui::pos2(full.min.x, top), egui::vec2(full.width(), header_h));
++            header::show(self, ui, header);
++            (header.max.y, 0.0)
++        };
++        let body = egui::Rect::from_min_max(
++            egui::pos2(full.min.x + 4.0, top + 2.0),
++            egui::pos2(full.max.x - 4.0, full.max.y - nav_h - 4.0),
++        );
+         crate::color_picker::note_dialog(&ctx, self.dialog);
+         // After the shortcuts, menus and header, which can replace the project (New, Open).
+         self.ui.timeline.scope_links(self.session.script_ui.project_epoch);
+         self.dock_area(ui, body);
++        if mobile {
++            let nav_rect = egui::Rect::from_min_size(egui::pos2(full.min.x, full.max.y - nav_h), egui::vec2(full.width(), nav_h));
++            self.mobile_nav(ui, nav_rect);
++        }
+         #[cfg(not(target_arch = "wasm32"))]
+         prefs_live::dropped_files(self, ui, full);
+         if !tab_had_widget_focus {
+@@ -519,7 +551,133 @@ impl EffectcraftApp {
+         panels::scriptui_view::show_windows(self, &ctx);
+         panels::learn::coach(self, &ctx);
+         let lift = panels::media_panels::import_card(self, ui, full);
+-        self.draw_toast(ui, full, lift);
++        self.draw_toast(ui, full, lift + nav_h);
++    }
++
++    /// Compact app bar used by the touch-first Mobile workspace.
++    fn mobile_header(&mut self, ui: &mut egui::Ui, rect: egui::Rect) {
++        let t = self.tokens;
++        let painter = ui.painter().clone();
++        painter.rect_filled(rect, 0.0, t.header_bg);
++        painter.line_segment([rect.left_bottom(), rect.right_bottom()], egui::Stroke::new(1.0, t.separator));
++        let compact = rect.width() < 390.0;
++        if !compact || rect.width() > 300.0 {
++            painter.text(
++                egui::pos2(rect.min.x + 10.0, rect.center().y),
++                egui::Align2::LEFT_CENTER,
++                if compact { "Effect" } else { "EffectCraft" },
++                Tokens::medium(15.0),
++                t.text,
++            );
++        }
++
++        let play_label = if self.playback.playing { "Pause" } else { "Play" };
++        let controls = if compact {
++            [("Undo", 38.0), ("Redo", 38.0), (play_label, 48.0), ("Desktop", 50.0)]
++        } else {
++            [("Undo", 52.0), ("Redo", 52.0), (play_label, 56.0), ("Desktop", 72.0)]
++        };
++        let mut right = rect.max.x - 8.0;
++        for (index, (label, width)) in controls.into_iter().enumerate() {
++            right -= width;
++            let button_rect = egui::Rect::from_min_size(egui::pos2(right, rect.center().y - 21.0), egui::vec2(width, 42.0));
++            let visible_label = if compact {
++                match label {
++                    "Undo" => "↶",
++                    "Redo" => "↷",
++                    "Play" => "▶",
++                    "Pause" => "Ⅱ",
++                    "Desktop" => "▤",
++                    _ => label,
++                }
++            } else {
++                label
++            };
++            let response = crate::widgets::text_button(
++                ui,
++                button_rect,
++                visible_label,
++                index == 2,
++                &t,
++                egui::Id::new(("mobile-header", index)),
++            );
++            crate::a11y::button(&response, label, true);
++            self.auto.add_response(&format!("mobile.header.{}", label.to_ascii_lowercase()), &response, label);
++            if response.clicked() {
++                match label {
++                    "Undo" => {
++                        if let Err(error) = self.session.execute("edit.undo", serde_json::json!({})) {
++                            self.ui.status = error.to_string();
++                        }
++                    }
++                    "Redo" => {
++                        if let Err(error) = self.session.execute("edit.redo", serde_json::json!({})) {
++                            self.ui.status = error.to_string();
++                        }
++                    }
++                    "Play" | "Pause" => {
++                        let ctx = ui.ctx().clone();
++                        if let Err(error) = crate::menus::invoke(self, &ctx, "playback.toggle", serde_json::json!({})) {
++                            self.ui.status = error;
++                        }
++                    }
++                    "Desktop" => self.set_workspace("Default"),
++                    _ => {}
++                }
++            }
++            right -= 5.0;
++        }
++    }
++
++    /// CapCut-inspired navigation by task, using EffectCraft's existing native panels and engine.
++    fn mobile_nav(&mut self, ui: &mut egui::Ui, rect: egui::Rect) {
++        use crate::dock::PanelKind;
++        let t = self.tokens;
++        let painter = ui.painter().clone();
++        painter.rect_filled(rect, 0.0, t.panel_bg);
++        painter.line_segment([rect.left_top(), rect.right_top()], egui::Stroke::new(1.0, t.separator));
++        let actions = [
++            (PanelKind::Project, "Media", "▣"),
++            (PanelKind::Audio, "Audio", "♪"),
++            (PanelKind::Character, "Text", "T"),
++            (PanelKind::EffectsPresets, "Effects", "✦"),
++            (PanelKind::RenderQueue, "Export", "⇧"),
++        ];
++        let cell_w = rect.width() / actions.len() as f32;
++        for (index, (panel, label, icon)) in actions.into_iter().enumerate() {
++            let cell = egui::Rect::from_min_size(
++                egui::pos2(rect.min.x + cell_w * index as f32, rect.min.y),
++                egui::vec2(cell_w, rect.height()),
++            );
++            let response = ui.interact(cell, egui::Id::new(("mobile-nav", panel.id())), egui::Sense::click());
++            let active = self.ui.focused == panel;
++            let color = if active { t.tab_text_active } else { t.text_dim };
++            if active {
++                painter.rect_filled(cell.shrink2(egui::vec2(3.0, 4.0)), 9.0, t.hover);
++            } else if response.hovered() {
++                painter.rect_filled(cell.shrink2(egui::vec2(3.0, 4.0)), 9.0, t.pressed);
++            }
++            painter.text(
++                egui::pos2(cell.center().x, cell.min.y + 21.0),
++                egui::Align2::CENTER_CENTER,
++                icon,
++                Tokens::medium(17.0),
++                color,
++            );
++            painter.text(
++                egui::pos2(cell.center().x, cell.min.y + 46.0),
++                egui::Align2::CENTER_CENTER,
++                crate::i18n::tr(label),
++                Tokens::ui(11.0),
++                color,
++            );
++            crate::a11y::button(&response, label, true);
++            self.auto.add_response(&format!("mobile.nav.{}", label.to_ascii_lowercase()), &response, label);
++            if response.clicked() {
++                self.ui.tool = if panel == PanelKind::Character { crate::state::Tool::Type } else { crate::state::Tool::Selection };
++                self.show_panel(panel);
++            }
++        }
+     }
+ 
+     /// Workspace-layout auto-save: a background write that also runs while hidden, once the
+diff --git a/crates/ui-egui/src/dock.rs b/crates/ui-egui/src/dock.rs
+index f126db2..b1eb554 100644
+--- a/crates/ui-egui/src/dock.rs
++++ b/crates/ui-egui/src/dock.rs
+@@ -214,6 +214,7 @@ pub const WORKSPACES: &[&str] = &[
+     "Default",
+     "Standard",
+     "Small Screen",
++    "Mobile",
+     "Animation",
+     "Effects",
+     "Motion Tracking",
+@@ -355,6 +356,13 @@ fn workspace_root(name: &str) -> Node<PanelKind> {
+             ),
+             tabs(&[Timeline], 0),
+         ),
++        // A touch-first workspace: keep the Composition viewer above one large panel area.
++        // The mobile action rail switches the lower tabs without hiding advanced panels.
++        "Mobile" => vsplit(
++            Ratio(0.56),
++            tabs(&[Composition, Layer], 0),
++            tabs(&[Timeline, Project, Audio, Character, EffectsPresets, EffectControls, RenderQueue], 0),
++        ),
+         "All Panels" => vsplit(
+             Ratio(0.55),
+             hsplit(
+@@ -747,6 +755,24 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn mobile_workspace_keeps_viewer_and_timeline_primary_with_editing_tabs() {
++        let workspace = Workspace::new(workspace("Mobile"));
++        assert!(workspace.is_visible(Composition));
++        assert!(workspace.is_docked(Timeline));
++        for panel in [Project, Audio, Character, EffectsPresets, EffectControls, RenderQueue] {
++            assert!(workspace.is_open(panel), "Mobile workspace lacks {panel:?}");
++        }
++        let Some(Node::Split { axis: SplitAxis::Vertical, first, second, .. }) = workspace.layout.root else {
++            panic!("Mobile workspace should be a vertical preview/timeline split");
++        };
++        assert_eq!(*first, tabs(&[Composition, Layer], 0));
++        assert_eq!(
++            *second,
++            tabs(&[Timeline, Project, Audio, Character, EffectsPresets, EffectControls, RenderQueue], 0)
++        );
++    }
++
+     #[test]
+     fn default_right_column_is_a_short_preview_frame_over_the_properties_frame() {
+         let default = workspace("Default");
+diff --git a/crates/ui-egui/src/dock_ui.rs b/crates/ui-egui/src/dock_ui.rs
+index 6523ff7..f990ba7 100644
+--- a/crates/ui-egui/src/dock_ui.rs
++++ b/crates/ui-egui/src/dock_ui.rs
+@@ -625,7 +625,8 @@ fn dock_style(ui: &egui::Ui, t: &Tokens) -> DockStyle {
+     style.float_label = "Undock Panel".into();
+     style.float_group_label = "Undock Frame".into();
+     style.close_group_label = "Close Frame".into();
+-    style.tab_height = t.tab_h;
++    let touch_layout = ui.ctx().content_rect().width() <= 640.0;
++    style.tab_height = if touch_layout { 48.0 } else { t.tab_h };
+     style.gap = t.gap;
+     style.background = t.panel_bg;
+     style.tab_background = t.panel_bg;
+@@ -634,7 +635,7 @@ fn dock_style(ui: &egui::Ui, t: &Tokens) -> DockStyle {
+     style.text = t.tab_text_active;
+     style.inactive_text = t.tab_text;
+     style.accent = t.focus;
+-    style.font = Tokens::ui(12.0);
++    style.font = Tokens::ui(if touch_layout { 14.0 } else { 12.0 });
+     style
+ }
+ 
+diff --git a/crates/ui-egui/src/lib.rs b/crates/ui-egui/src/lib.rs
+index be14cd8..4f391b9 100644
+--- a/crates/ui-egui/src/lib.rs
++++ b/crates/ui-egui/src/lib.rs
+@@ -373,6 +373,8 @@ pub struct EffectcraftApp {
+     pub(crate) pointer_comp: Option<[f32; 2]>,
+     pub(crate) dialog_state: panels::dialogs::DialogState,
+     pub integrated_titlebar: bool,
++    /// The first narrow viewport may start in the Mobile workspace once; later user choices win.
++    pub(crate) mobile_layout_checked: bool,
+     /// Audio preview while playing (audio clock drives playback).
+     pub audio: Option<audio::AudioPlayback>,
+     /// Audio scrubbing's open output (Ctrl/Cmd-drag the current time, `playback.scrubAudio`).
+diff --git a/crates/ui-egui/src/panels/project.rs b/crates/ui-egui/src/panels/project.rs
+index 8d67fd9..f09040a 100644
+--- a/crates/ui-egui/src/panels/project.rs
++++ b/crates/ui-egui/src/panels/project.rs
+@@ -882,15 +882,18 @@ fn drop_targets(app: &mut EffectcraftApp, ctx: &egui::Context, lp: &egui::Painte
+ /// The footer: Interpret Footage, New Folder, New Composition, the colour depth and the trash.
+ fn footer(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, foot: Rect, actions: &mut Vec<(String, serde_json::Value)>) {
+     let t = app.tokens;
++    let mobile = app.ui.workspace == "Mobile";
+     let ctx = ui.ctx().clone();
+     p.line_segment([foot.left_top(), foot.right_top()], Stroke::new(1.0, t.separator));
+-    let mut x = foot.min.x + 8.0;
++    let button_size = if mobile { 38.0 } else { 22.0 };
++    let button_y = foot.min.y + (foot.height() - button_size) * 0.5;
++    let mut x = foot.min.x + 4.0;
+     for (icon, id, tip) in [
+         (Icon::Gear, "interpret", "Interpret Footage"),
+         (Icon::NewFolder, "newFolder", "Create a new Folder"),
+         (Icon::NewComp, "newComp", "Create a new Composition"),
+     ] {
+-        let r = Rect::from_min_size(pos2(x, foot.min.y + 3.0), vec2(22.0, 22.0));
++        let r = Rect::from_min_size(pos2(x, button_y), vec2(button_size, button_size));
+         let resp = widgets::icon_button(ui, r, icon, false, &t, egui::Id::unique(("pfoot", id))).on_hover_text(crate::i18n::tr(tip));
+         app.auto.add(&format!("project.{id}"), r, tip);
+         resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, crate::i18n::tr(tip)));
+@@ -919,10 +922,11 @@ fn footer(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, foot:
+                 egui::DragAndDrop::clear_payload(&ctx);
+             }
+         }
+-        x += 26.0;
++        x += button_size + 4.0;
+     }
+     let depth = app.session.project.settings.bit_depth.label();
+-    let dr = Rect::from_min_size(pos2(x + 4.0, foot.min.y + 5.0), vec2(48.0, 18.0));
++    let depth_h = if mobile { 36.0 } else { 18.0 };
++    let dr = Rect::from_min_size(pos2(x + 2.0, foot.min.y + (foot.height() - depth_h) * 0.5), vec2(if mobile { 46.0 } else { 48.0 }, depth_h));
+     let dresp = ui.interact(dr, egui::Id::unique("bpc"), Sense::click());
+     p.text(dr.center(), Align2::CENTER_CENTER, depth, Tokens::ui(11.5), if dresp.hovered() { t.text } else { t.text_dim });
+     app.auto.add("project.bitDepth", dr, depth);
+@@ -936,7 +940,7 @@ fn footer(app: &mut EffectcraftApp, ui: &mut egui::Ui, p: &egui::Painter, foot:
+         }
+     }
+     dresp.on_hover_text(crate::i18n::tr("Project color depth: click to cycle 8/16/32 bpc, Alt-click for Project Settings"));
+-    let tr = Rect::from_min_size(pos2(foot.max.x - 30.0, foot.min.y + 3.0), vec2(22.0, 22.0));
++    let tr = Rect::from_min_size(pos2(foot.max.x - button_size - 4.0, button_y), vec2(button_size, button_size));
+     let trash =
+         widgets::icon_button(ui, tr, Icon::Trash, false, &t, egui::Id::unique("ptrash")).on_hover_text(crate::i18n::tr("Delete selected project items"));
+     trash.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, crate::i18n::tr("Delete selected project items")));
+@@ -1037,7 +1041,7 @@ fn problem_marker(app: &mut EffectcraftApp, ui: &mut egui::Ui, g: &RowGeom, name
+ }
+ 
+ /// Selection box over the rows it touches (#203); Shift or Cmd/Ctrl adds to the selection.
+-fn marquee_select(app: &mut EffectcraftApp, ctx: &egui::Context, lp: &egui::Painter, list: Rect, empty: &egui::Response, rows: &[(ItemId, usize)]) {
++fn marquee_select(app: &mut EffectcraftApp, ctx: &egui::Context, lp: &egui::Painter, list: Rect, empty: &egui::Response, rows: &[(ItemId, usize)], row_h: f32) {
+     let t = app.tokens;
+     let adding = ctx.input(|i| i.modifiers.shift || i.modifiers.command);
+     if empty.clicked() && !adding {
+@@ -1059,8 +1063,8 @@ fn marquee_select(app: &mut EffectcraftApp, ctx: &egui::Context, lp: &egui::Pain
+         // Rows sit at fixed heights from the top of the scrolled list.
+         let top = list.min.y - app.ui.project_scroll;
+         let picked = rows.iter().enumerate().filter(|(i, _)| {
+-            let y = top + *i as f32 * ROW_H;
+-            y < b.max.y && y + ROW_H > b.min.y
++            let y = top + *i as f32 * row_h;
++            y < b.max.y && y + row_h > b.min.y
+         });
+         let picked: Vec<ItemId> = picked.map(|(_, (id, _))| *id).collect();
+         let sel = &mut app.session.state.project_selection;
+@@ -1086,9 +1090,9 @@ struct RowGeom<'a> {
+ 
+ /// Vertical scrolling: only the rows in view are drawn (and registered), so a project with
+ /// thousands of items costs what one screenful does. Returns the scroll offset and its maximum.
+-fn update_scroll(app: &mut EffectcraftApp, ui: &egui::Ui, ctx: &egui::Context, list: Rect, rows: &[(ItemId, usize)], moved: Option<ItemId>) -> (f32, f32) {
+-    let content_h = rows.len() as f32 * ROW_H;
+-    let max_scroll = (content_h - list.height() + ROW_H).max(0.0);
++fn update_scroll(app: &mut EffectcraftApp, ui: &egui::Ui, ctx: &egui::Context, list: Rect, rows: &[(ItemId, usize)], moved: Option<ItemId>, row_h: f32) -> (f32, f32) {
++    let content_h = rows.len() as f32 * row_h;
++    let max_scroll = (content_h - list.height() + row_h).max(0.0);
+     if ui.rect_contains_pointer(list) {
+         let (dy, shift) = ui.input(|i| (i.smooth_scroll_delta.y, i.modifiers.shift));
+         if !shift && dy != 0.0 {
+@@ -1101,19 +1105,19 @@ fn update_scroll(app: &mut EffectcraftApp, ui: &egui::Ui, ctx: &egui::Context, l
+     if ctx.data(|d| d.get_temp::<Option<u64>>(sel_key)) != Some(sel_now) {
+         ctx.data_mut(|d| d.insert_temp(sel_key, sel_now));
+         if let Some(row) = sel_now.and_then(|s| rows.iter().position(|(id, _)| id.0 == s)) {
+-            let top = row as f32 * ROW_H;
++            let top = row as f32 * row_h;
+             if top < app.ui.project_scroll {
+                 app.ui.project_scroll = top;
+-            } else if top + ROW_H > app.ui.project_scroll + list.height() {
+-                app.ui.project_scroll = top + ROW_H - list.height();
++            } else if top + row_h > app.ui.project_scroll + list.height() {
++                app.ui.project_scroll = top + row_h - list.height();
+             }
+         }
+     }
+     // The arrow keys' item scrolls into view (Shift+Up extends upward, past the selection's end).
+     if let Some(row) = moved.and_then(|m| rows.iter().position(|(id, _)| *id == m)) {
+-        let top = row as f32 * ROW_H;
++        let top = row as f32 * row_h;
+         // Not `clamp`: a panel shorter than a row would make its bounds cross. The row's top wins.
+-        app.ui.project_scroll = app.ui.project_scroll.max(top + ROW_H - list.height()).min(top);
++        app.ui.project_scroll = app.ui.project_scroll.max(top + row_h - list.height()).min(top);
+     }
+     app.ui.project_scroll = app.ui.project_scroll.clamp(0.0, max_scroll);
+     (app.ui.project_scroll, max_scroll)
+@@ -1219,6 +1223,8 @@ fn label_swatch(
+ /// marquee selection and context menus. Only the rows in view are drawn. File commands are queued
+ /// and run through [`crate::menus::invoke`] at the end, with failures shown in `app.ui.status`.
+ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
++    let mobile = app.ui.workspace == "Mobile";
++    let row_h = if mobile { 38.0 } else { ROW_H };
+     let t = app.tokens;
+     let p = ui.painter().clone();
+     let ctx = ui.ctx().clone();
+@@ -1226,7 +1232,8 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
+     let head = Rect::from_min_size(rect.min, vec2(rect.width(), 74.0));
+     details_header(app, ui, &p, &ctx, head);
+     // Search.
+-    let sr = Rect::from_min_size(pos2(rect.min.x + 8.0, head.max.y + 2.0), vec2(rect.width() - 16.0, 22.0));
++    let search_h = if mobile { 38.0 } else { 22.0 };
++    let sr = Rect::from_min_size(pos2(rect.min.x + 8.0, head.max.y + 2.0), vec2(rect.width() - 16.0, search_h));
+     let filter_w = 88.0_f32.min(sr.width() * 0.45);
+     let filter = Rect::from_min_max(pos2(sr.max.x - filter_w, sr.min.y), sr.max);
+     let sr = Rect::from_min_max(sr.min, pos2((filter.min.x - 4.0).max(sr.min.x), sr.max.y));
+@@ -1251,7 +1258,8 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
+     app.ui.project_search = q;
+     app.auto.add("project.search", sr, "Search");
+     // Column header: Name, Label, then the visible optional columns.
+-    let hdr = Rect::from_min_size(pos2(rect.min.x, sr.max.y + 6.0), vec2(rect.width(), 20.0));
++    let header_h = if mobile { 28.0 } else { 20.0 };
++    let hdr = Rect::from_min_size(pos2(rect.min.x, sr.max.y + 6.0), vec2(rect.width(), header_h));
+     p.line_segment([hdr.left_bottom(), hdr.right_bottom()], Stroke::new(1.0, t.separator));
+     // Rows and columns stay clear of the scroll bar. (By last frame's overflow: the rows are
+     // listed below, and how many there are does not depend on the width.)
+@@ -1263,7 +1271,7 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
+     let (name_w, label_x, opt_x0, overflow, hscroll) = (cl.name_w, cl.label_x, cl.opt_x0, cl.overflow, cl.hscroll);
+     draw_header(app, ui, &p, hdr, &cl);
+     // Rows.
+-    let footer_h = 28.0;
++    let footer_h = if mobile { 44.0 } else { 28.0 };
+     let list = Rect::from_min_max(pos2(rect.min.x, hdr.max.y), pos2(content.max.x, rect.max.y - footer_h));
+     let lp = p.with_clip_rect(list);
+     // The list's empty area (under the rows and the scroll bar, which take their own clicks):
+@@ -1286,21 +1294,21 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
+     let hover_y = ctx.pointer_hover_pos().filter(|p| list.contains(*p)).map(|p| p.y);
+     let mut drop_row: Option<ItemId> = None;
+     let mut actions: Vec<(String, serde_json::Value)> = vec![];
+-    let (scroll, max_scroll) = update_scroll(app, ui, &ctx, wheel_area, &rows, moved);
++    let (scroll, max_scroll) = update_scroll(app, ui, &ctx, wheel_area, &rows, moved, row_h);
+     if gutter != (max_scroll > 0.0) {
+         ctx.data_mut(|d| d.insert_temp(gutter_id, max_scroll > 0.0));
+         ctx.request_repaint();
+     }
+-    let first = ((scroll / ROW_H).floor() as usize).min(rows.len());
+-    let mut y = list.min.y - (scroll - first as f32 * ROW_H);
++    let first = ((scroll / row_h).floor() as usize).min(rows.len());
++    let mut y = list.min.y - (scroll - first as f32 * row_h);
+     let project = app.session.project.clone();
+     // Clip the rows' widgets (and hit tests) to the list too.
+     let panel_clip = ui.clip_rect();
+     ui.set_clip_rect(list.intersect(panel_clip));
+     for (i, (id, depth)) in rows.iter().enumerate().skip(first) {
+         let Some(it) = project.item(*id) else { continue };
+-        let r = Rect::from_min_size(pos2(list.min.x, y), vec2(list.width(), ROW_H));
+-        y += ROW_H;
++        let r = Rect::from_min_size(pos2(list.min.x, y), vec2(list.width(), row_h));
++        y += row_h;
+         if r.min.y > list.max.y {
+             break;
+         }
+@@ -1433,7 +1441,7 @@ pub fn show(app: &mut EffectcraftApp, ui: &mut egui::Ui, rect: Rect) {
+             }
+         }
+     });
+-    marquee_select(app, &ctx, &lp, list, &empty, &rows);
++    marquee_select(app, &ctx, &lp, list, &empty, &rows, row_h);
+     for (id, params) in actions {
+         if let Err(e) = crate::menus::invoke(app, &ctx, &id, params) {
+             app.ui.status = e;
+diff --git a/crates/ui-egui/src/panels/timeline.rs b/crates/ui-egui/src/panels/timeline.rs
+index d7017e7..cd9d28f 100644
+--- a/crates/ui-egui/src/panels/timeline.rs
++++ b/crates/ui-egui/src/panels/timeline.rs
+@@ -1847,7 +1847,8 @@ fn layout(app: &mut EffectcraftApp, ui: &egui::Ui, rect: Rect, cid: ItemId, comp
+         tc_rect,
+         wa_row,
+         fd,
+-        rh: t.row_h,
++        // Mobile rows need more vertical breathing room for finger selection and dragging.
++        rh: if app.ui.workspace == "Mobile" { 34.0 } else { t.row_h },
+         max_scroll: 0.0,
+         ctx,
+         comp: comp.clone(),
+diff --git a/packaging/android/app/src/main/assets/web/keyboard.js b/packaging/android/app/src/main/assets/web/keyboard.js
+index 1c124df..60f3a37 100644
+--- a/packaging/android/app/src/main/assets/web/keyboard.js
++++ b/packaging/android/app/src/main/assets/web/keyboard.js
+@@ -20,7 +20,7 @@
+ 
+   // DPI & Mobile Display State
+   const dpiState = {
+-    minWidth: 1080,
++    minWidth: 480,
+     zoom: 1.0,
+     modalOpen: false
+   };
+@@ -800,12 +800,12 @@
+               <span>Minimum Width (DPI)</span>
+               <span class="ec-dpi-val-badge" id="ec-dpi-width-val">${dpiState.minWidth}px</span>
+             </div>
+-            <input type="range" class="ec-dpi-slider" id="ec-dpi-width-slider" min="720" max="2560" step="40" value="${dpiState.minWidth}" />
++            <input type="range" class="ec-dpi-slider" id="ec-dpi-width-slider" min="360" max="2560" step="40" value="${dpiState.minWidth}" />
+             <div class="ec-dpi-presets">
+-              <button class="ec-dpi-preset-btn" data-width="1080">1080p</button>
+-              <button class="ec-dpi-preset-btn" data-width="1280">1280p</button>
+-              <button class="ec-dpi-preset-btn" data-width="1440">1440p (2K)</button>
+-              <button class="ec-dpi-preset-btn" data-width="1920">1920p (Desktop)</button>
++              <button class="ec-dpi-preset-btn" data-width="480">Phone</button>
++              <button class="ec-dpi-preset-btn" data-width="720">Tablet</button>
++              <button class="ec-dpi-preset-btn" data-width="1080">Desktop</button>
++              <button class="ec-dpi-preset-btn" data-width="1440">Wide</button>
+             </div>
+           </div>
+           <div class="ec-dpi-group">
+diff --git a/packaging/android/app/src/main/java/ai/storyteller/effectcraft/MainActivity.java b/packaging/android/app/src/main/java/ai/storyteller/effectcraft/MainActivity.java
+index 954a430..9ab485d 100644
+--- a/packaging/android/app/src/main/java/ai/storyteller/effectcraft/MainActivity.java
++++ b/packaging/android/app/src/main/java/ai/storyteller/effectcraft/MainActivity.java
+@@ -254,7 +254,7 @@ public class MainActivity extends Activity {
+     }
+ 
+     private void applySavedDpiSettings() {
+-        int minWidth = prefs.getInt(PREF_MIN_WIDTH, 1080);
++        int minWidth = prefs.getInt(PREF_MIN_WIDTH, 480);
+         float zoom = prefs.getFloat(PREF_ZOOM, 1.0f);
+         String js = String.format("window.__applyDpiSettings && window.__applyDpiSettings(%d, %f);", minWidth, zoom);
+         webView.post(() -> webView.evaluateJavascript(js, null));
+@@ -422,7 +422,7 @@ public class MainActivity extends Activity {
+ 
+         @JavascriptInterface
+         public int getSavedMinWidth() {
+-            return prefs.getInt(PREF_MIN_WIDTH, 1080);
++            return prefs.getInt(PREF_MIN_WIDTH, 480);
+         }
+ 
+         @JavascriptInterface
