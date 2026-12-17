@@ -1,9 +1,9 @@
-# actionlint 1.7.12's built-in GitHub-hosted runner list predates these labels.
-# Keep the release workflow's current hosted runners recognized by the packaging-lint job.
-self-hosted-runner:
-  labels:
-    - macos-15-xlarge
-    - ubuntu-22.04-arm
-    - ubuntu-24.04
-    - ubuntu-24.04-arm
-    - windows-11-arm
+# The repository pins actionlint 1.7.12; its runner-label catalog predates these GitHub-hosted labels.
+# Ignore only those known hosted-runner names in the workflows that use them.
+paths:
+  .github/workflows/release.yml:
+    ignore:
+      - 'label "(macos-15-xlarge|ubuntu-22.04-arm|ubuntu-24.04|ubuntu-24.04-arm)" is unknown'
+  .github/workflows/windows-arm64.yml:
+    ignore:
+      - 'label "windows-11-arm" is unknown'
