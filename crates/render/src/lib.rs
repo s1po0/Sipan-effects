@@ -21,7 +21,6 @@ pub mod reads;
 pub mod shapes;
 pub mod styles;
 pub mod text;
-#[path = "three_d.rs"]
 pub mod three_d;
 
 use std::sync::Arc;

@@ -31,7 +31,6 @@ mod mdct;
 mod range;
 mod rate;
 mod resample;
-#[path = "silk.rs"]
 mod silk;
 mod tables;
 

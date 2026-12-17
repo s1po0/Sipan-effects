@@ -5,7 +5,6 @@
 //! consecutive 3D layers is handed to `compose::draw_run` as a group (2D layers break 3D
 //! groups, as in After Effects).
 
-#[path = "three_d/adv.rs"]
 pub mod adv;
 pub mod bokeh;
 pub mod camera;
