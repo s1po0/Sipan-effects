@@ -229,7 +229,7 @@ export default async function handler(req, res) {
 
   if (req.method === 'OPTIONS') { res.statusCode = 204; res.end(); return; }
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
-  const health = { status: 'ok', server: 'newroz-chess-inspector', mcp_endpoint: '/api/mcp', repo: REPO, branch: BRANCH, head: COMMIT, remote: true, live_url: LIVE_URL };
+  const health = { status: 'ok', server: 'newroz-chess-inspector', mcp_endpoint: '/api/mcp', repo: REPO, branch: BRANCH, head: COMMIT, remote: true, live_url: LIVE_URL, read_only: true, auth_required: false, tools: TOOLS.map((t) => t.name) };
   if (req.method === 'GET') {
     if (String(req.headers.accept || '').includes('text/event-stream')) {
       res.statusCode = 200;
