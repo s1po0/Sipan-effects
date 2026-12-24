@@ -1,7 +1,7 @@
 {
   "repo": "s1po0/Sipan-effects",
   "branch": "arena/2dbca22a-sipan-effects",
-  "commit": "326de2a8f61258e2930bda596e7d6c74c9d3a0ea",
+  "commit": "27f82537929deda88d6bc8aef4e8cfaf9267d39d",
   "live_url": "https://newroz-chess.vercel.app",
   "files": [
     {
@@ -27,6 +27,10 @@
     {
       "path": "mcp-server/index.mjs",
       "bytes": 20144
+    },
+    {
+      "path": "mcp-server/manifest.json",
+      "bytes": 4655
     },
     {
       "path": "mcp-server/manifest.mjs",
