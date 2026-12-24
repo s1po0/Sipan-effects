@@ -84,6 +84,66 @@ export function kilimTexture(): THREE.CanvasTexture {
   return tex
 }
 
+/** Hanging Kurdish kilim rug: vertical diamond medallions, woven guard stripes and fringe. */
+export function kilimRugTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas')
+  c.width = 256
+  c.height = 512
+  const ctx = c.getContext('2d')!
+  ctx.fillStyle = '#2a1b1d'
+  ctx.fillRect(0, 0, 256, 512)
+  const palette = ['#a82432', '#d6a141', '#ece0c8', '#233b58', '#c45d2c']
+  // Guard stripes
+  for (const x of [10, 20, 236, 246]) {
+    ctx.fillStyle = x % 20 === 0 ? '#d6a141' : '#9e2230'
+    ctx.fillRect(x, 0, 6, 470)
+  }
+  // Zigzag borders
+  ctx.strokeStyle = '#efe5d2'
+  ctx.lineWidth = 3
+  for (const x of [36, 220]) {
+    ctx.beginPath()
+    for (let y = 0; y <= 470; y += 16) ctx.lineTo(x + (Math.floor(y / 16) % 2 ? 5 : -5), y)
+    ctx.stroke()
+  }
+  // Stacked kilim medallions
+  for (let i = 0; i < 4; i++) {
+    const cy = 66 + i * 112
+    const cx = 128
+    const diamond = (r: number, color: string) => {
+      ctx.fillStyle = color
+      ctx.beginPath()
+      ctx.moveTo(cx, cy - r)
+      ctx.lineTo(cx + r * 0.8, cy)
+      ctx.lineTo(cx, cy + r)
+      ctx.lineTo(cx - r * 0.8, cy)
+      ctx.closePath()
+      ctx.fill()
+    }
+    diamond(46, palette[(i + 1) % palette.length])
+    diamond(34, '#241a1c')
+    diamond(24, palette[(i + 3) % palette.length])
+    diamond(12, '#efe5d2')
+    ctx.fillStyle = '#d6a141'
+    ctx.fillRect(56, cy - 4, 10, 8)
+    ctx.fillRect(190, cy - 4, 10, 8)
+  }
+  // Fringe
+  ctx.fillStyle = '#e7d5b5'
+  for (let x = 8; x < 248; x += 8) ctx.fillRect(x, 470, 3, 42)
+  const rand = seeded(91)
+  ctx.globalAlpha = 0.08
+  for (let y = 0; y < 512; y += 3) {
+    ctx.fillStyle = rand() > 0.5 ? '#ffffff' : '#000000'
+    ctx.fillRect(0, y, 256, 1)
+  }
+  ctx.globalAlpha = 1
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  return tex
+}
+
 /** Carved stone surface with fine grain and chisel marks. */
 export function stoneTexture(key: string, base: string, vein: string, seed = 1): THREE.CanvasTexture {
   const hit = stoneCache.get(key)

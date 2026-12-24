@@ -48,11 +48,13 @@ npm run mcp            # Streamable HTTP on 0.0.0.0:8787/mcp
 npm run mcp:stdio      # stdio transport for Claude Desktop
 ```
 
-Public sandbox endpoint (Streamable HTTP, stateless, CORS enabled):
+## Optional assets
 
-```
-https://8787-ibntyexyzg53kgxm0hdpb.e2b.app/mcp
-```
+Drop `public/background.jpg` for a Zagros panorama behind the peaks (automatically tinted by the live evaluation), and/or `public/models/manifest.json` mapping piece codes (`wk`, `bq`, `wp`, …) to `.glb` files in `public/models/` to replace the procedural pieces. Until those files are added, the built-in sky and procedural pieces are used unchanged.
+
+## MCP endpoint
+
+Public Streamable HTTP URL: pending deployment — use `npm run mcp` locally in the meantime.
 
 Claude Desktop / Claude Code stdio config (`mcp-server/claude-config.json`):
 

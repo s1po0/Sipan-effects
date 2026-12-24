@@ -85,6 +85,8 @@ class EngineClient {
   private sourceIndex = -1
   private bootPromise: Promise<void> | null = null
   private disposed = false
+  /** Number of 'stop' commands sent whose bestmove has not yet arrived. */
+  private ignoredBestMoves = 0
 
   private readonly sources = [
     () => cdnWorker(CDN_BASE),
@@ -98,6 +100,7 @@ class EngineClient {
     if (this.objectUrl) URL.revokeObjectURL(this.objectUrl)
     this.ready = false
     this.sourceIndex = index
+    this.ignoredBestMoves = 0
 
     let created: { worker: Worker; objectUrl: string }
     try {
@@ -183,6 +186,11 @@ class EngineClient {
       return
     }
     if (line.startsWith('bestmove ')) {
+      // A stopped search still emits a bestmove; never hand it to the next search.
+      if (this.ignoredBestMoves > 0) {
+        this.ignoredBestMoves--
+        return
+      }
       const cur = this.current
       if (!cur) return
       this.current = null
@@ -210,11 +218,12 @@ class EngineClient {
     await this.ensureWorker()
   }
 
-  /** Interrupt any running search; stale results are discarded by sequence. */
+  /** Interrupt any running search; its eventual bestmove is ignored. */
   cancel() {
     if (this.current) {
       this.current.cancelled = true
       this.send('stop')
+      this.ignoredBestMoves++
       const cur = this.current
       this.current = null
       cur.resolve(null)

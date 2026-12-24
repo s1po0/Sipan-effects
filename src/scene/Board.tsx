@@ -5,7 +5,7 @@ import type { Square } from 'chess.js'
 import { useGameStore } from '../store/useGameStore'
 import { boardPos, squareName } from './coords'
 import { cached, cyl, torus } from './pieces/kit'
-import { kilimTexture, stoneTexture } from './textures'
+import { kilimRugTexture, kilimTexture, stoneTexture } from './textures'
 
 const SQ = new THREE.MeshStandardMaterial({
   map: stoneTexture('light', '#e5d9c3', '#8d7a5c', 11),
@@ -26,6 +26,12 @@ const KILIM = new THREE.MeshStandardMaterial({
   map: kilimTexture(),
   roughness: 0.9,
   metalness: 0.02,
+})
+const RUG = new THREE.MeshStandardMaterial({
+  map: kilimRugTexture(),
+  roughness: 0.92,
+  metalness: 0.02,
+  side: THREE.DoubleSide,
 })
 const HIGHLIGHT_LAST = new THREE.MeshBasicMaterial({ color: '#d9a441', transparent: true, opacity: 0.24, depthWrite: false })
 const HIGHLIGHT_SELECT = new THREE.MeshBasicMaterial({ color: '#ffca64', transparent: true, opacity: 0.42, depthWrite: false })
@@ -74,9 +80,15 @@ export function Board() {
 
   return (
     <group>
-      {/* Carved mountain-stone plinth */}
-      <mesh position={[0, -0.12, 0]} receiveShadow castShadow material={PLINTH}>
-        <boxGeometry args={[9.8, 0.5, 9.8]} />
+      {/* Carved Zagros stone block beneath the board */}
+      <mesh position={[0, -0.72, 0]} receiveShadow castShadow material={PLINTH}>
+        <boxGeometry args={[10.0, 1.55, 10.0]} />
+      </mesh>
+      <mesh position={[0, -0.2, 0]} receiveShadow castShadow material={PLINTH}>
+        <boxGeometry args={[10.16, 0.14, 10.16]} />
+      </mesh>
+      <mesh position={[0, -1.62, 0]} receiveShadow castShadow material={PLINTH}>
+        <boxGeometry args={[10.6, 0.34, 10.6]} />
       </mesh>
       <mesh position={[0, 0.115, 0]} receiveShadow material={PLINTH}>
         <boxGeometry args={[9.1, 0.08, 9.1]} />
@@ -85,6 +97,20 @@ export function Board() {
       <mesh position={[0, 0.13, 0]} rotation={[-Math.PI / 2, 0, 0]} material={GOLD_TRIM}>
         <ringGeometry args={[5.95, 6.02, 4]} />
       </mesh>
+      {/* Carved gold relief band & hanging kilim rugs over the front face */}
+      <mesh position={[0, -0.15, 5.09]} material={GOLD_TRIM}>
+        <boxGeometry args={[10.05, 0.08, 0.06]} />
+      </mesh>
+      {[-3.15, 0, 3.15].map((x, i) => (
+        <group key={`rug-${i}`} position={[x, -0.82, 5.06]} rotation={[0.08, 0, 0]}>
+          <mesh material={RUG} castShadow receiveShadow>
+            <planeGeometry args={[2.95, 1.66]} />
+          </mesh>
+          <mesh position={[0, 0.86, 0.01]} material={GOLD_TRIM}>
+            <boxGeometry args={[3.02, 0.06, 0.06]} />
+          </mesh>
+        </group>
+      ))}
 
       {/* Kilim border — four woven bands around the board */}
       {[

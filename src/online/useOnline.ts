@@ -149,6 +149,8 @@ export function useOnline() {
       const r = toRoom(row, data.side)
       sentPly.current = 0
       useGameStore.getState().loadOnlineGame(row.pgn || '', r)
+      // Don't resend the last move already in the loaded PGN on refresh.
+      sentPly.current = useGameStore.getState().history.length
       const cur = useGameStore.getState()
       cur.setOnlineOpen(true)
       if (row.status === 'finished') cur.setOnlineResult(row.winner)

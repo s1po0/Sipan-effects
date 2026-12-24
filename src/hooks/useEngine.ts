@@ -28,6 +28,11 @@ export function useEngine() {
     return () => engine.setEvalListener(null)
   }, [])
 
+  // Invalidate any in-flight AI answer when the player undoes or starts a new game.
+  useEffect(() => useGameStore.subscribe((state, prev) => {
+    if (state.history.length < prev.history.length) searchToken++
+  }), [])
+
   // Cancel in-flight AI searches when the game mode or level changes.
   useEffect(() => {
     searchToken++

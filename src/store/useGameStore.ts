@@ -1,6 +1,7 @@
 import { Chess, type Move, type Square } from 'chess.js'
 import { create } from 'zustand'
 import { playSound } from '../audio/sound'
+import { engine } from '../engine/stockfish'
 import type {
   AILevel,
   CameraCue,
@@ -22,38 +23,27 @@ let burstSeq = 1
 let cameraSeq = 1
 
 function findKingSquare(chess: Chess, side: Side): Square | null {
-  const board = chess.board()
-  for (let r = 0; r < 8; r++) {
-    for (let f = 0; f < 8; f++) {
-      const p = board[r][f]
-      if (p && p.type === 'k' && p.color === side) {
-        return `${'abcdefgh'[f]}${r + 1}` as Square
-      }
+  for (const row of chess.board()) {
+    for (const p of row) {
+      if (p && p.type === 'k' && p.color === side) return p.square
     }
   }
   return null
 }
 
 function buildHistory(chess: Chess): HistoryEntry[] {
-  const verbose = chess.history({ verbose: true })
-  let fen = new Chess().fen()
-  return verbose.map((m, i) => {
-    const tmp = new Chess()
-    for (let j = 0; j <= i; j++) tmp.move(verbose[j])
-    fen = tmp.fen()
-    return {
-      san: m.san,
-      from: m.from,
-      to: m.to,
-      color: m.color,
-      piece: m.piece,
-      captured: m.captured,
-      promotion: m.promotion,
-      flags: m.flags,
-      fen,
-      moveNumber: Math.floor(i / 2) + 1,
-    }
-  })
+  return chess.history({ verbose: true }).map((m, i) => ({
+    san: m.san,
+    from: m.from,
+    to: m.to,
+    color: m.color,
+    piece: m.piece,
+    captured: m.captured,
+    promotion: m.promotion,
+    flags: m.flags,
+    fen: m.after,
+    moveNumber: Math.floor(i / 2) + 1,
+  }))
 }
 
 function buildCaptured(chess: Chess) {
@@ -277,7 +267,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   soundEnabled: initialSettings.soundEnabled,
   lowQuality: initialSettings.lowQuality,
   topView: false,
-  flipped: saved?.flipped ?? false,
+  flipped: saved?.mode === 'ai' ? false : (saved?.flipped ?? false),
   aiThinking: false,
   gameOver: initialChess.isGameOver()
     ? initialChess.isCheckmate()
@@ -304,6 +294,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   newGame: (opts) => {
     const s = get()
+    engine.cancel()
     const mode = opts?.mode ?? s.mode
     const level = opts?.level ?? s.level
     const chess = new Chess()
@@ -330,7 +321,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       onlineError: null,
       onlineOpen: mode === 'online' ? s.onlineOpen : false,
       fireIgnition: 0.35,
-      flipped: mode === 'local' ? false : s.flipped,
+      flipped: mode === 'online' ? s.flipped : false,
       hasSavedGame: false,
     })
     if (!opts?.silent) playSound('newGame', s.soundEnabled)
@@ -369,7 +360,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const s = get()
     if (s.animation || s.gameOver || s.promotionPending) return
     if (s.mode === 'ai' && s.chess.turn() !== 'w') return
-    if (s.mode === 'online' && s.online && s.online.mySide !== s.chess.turn()) return
+    if (s.mode === 'online' && (!s.online || s.online.status !== 'playing' || s.online.mySide !== s.chess.turn())) return
     if (sq === null) {
       set({ selected: null, legalTargets: [] })
       return
@@ -480,7 +471,8 @@ export const useGameStore = create<GameState>((set, get) => ({
       gameOver,
       lastMove: { from: move.from, to: move.to },
       fireIgnition: nextFire,
-      flipped: s.mode === 'local' ? s.chess.turn() === 'b' : s.flipped,
+      // Flip only after the move animation finishes (in finishAnimation).
+      flipped: s.flipped,
     })
     persist(get())
     return true
@@ -490,7 +482,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     const s = get()
     const anim = s.animation
     if (!anim) return
-    set({ animation: null })
+    set({
+      animation: null,
+      flipped: s.mode === 'local' ? s.chess.turn() === 'b' : s.flipped,
+    })
     if (anim.givesCheck && !s.gameOver) playSound('check', s.soundEnabled)
     if (s.gameOver) {
       playSound(s.gameOver.winner === 'w' ? 'win' : s.gameOver.winner === 'b' ? 'lose' : 'draw', s.soundEnabled)
@@ -503,7 +498,12 @@ export const useGameStore = create<GameState>((set, get) => ({
   undo: () => {
     const s = get()
     if (!s.history.length || s.mode === 'online') return
-    const plies = s.mode === 'ai' ? Math.min(2, s.history.length) : 1
+    engine.cancel()
+    // In AI mode: while Black is to move, only the AI's reply is pending, so
+    // undo 1 ply (the player's move); otherwise undo the player + AI pair.
+    const plies = s.mode === 'ai'
+      ? (s.chess.turn() === 'b' ? 1 : Math.min(2, s.history.length))
+      : 1
     for (let i = 0; i < plies; i++) s.chess.undo()
     const cap = buildCaptured(s.chess)
     const history = buildHistory(s.chess)
@@ -611,6 +611,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       capturedByBlack: cap.byBlack,
       mode: 'online',
       online: room,
+      flipped: room.mySide === 'b',
       onlineError: null,
       selected: null,
       legalTargets: [],
@@ -667,6 +668,6 @@ export function squareToWorld(square: string): [number, number, number] {
 export function canHumanMove(s: GameState): boolean {
   if (s.gameOver || s.animation || s.aiThinking || s.promotionPending) return false
   if (s.mode === 'ai' && s.chess.turn() !== 'w') return false
-  if (s.mode === 'online' && (!s.online || s.online.mySide !== s.chess.turn())) return false
+  if (s.mode === 'online' && (!s.online || s.online.status !== 'playing' || s.online.mySide !== s.chess.turn())) return false
   return true
 }

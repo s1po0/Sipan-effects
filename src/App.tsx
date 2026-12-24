@@ -48,7 +48,7 @@ export default function App() {
       <HUD />
 
       {showHint && !cameraCue && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-44 z-10 flex justify-center px-6 text-center text-[11px] text-amber-100/45">
+        <div className="pointer-events-none absolute inset-x-0 top-[max(9.2rem,calc(env(safe-area-inset-top)+8.7rem))] z-10 flex justify-center px-6 text-center text-[11px] text-amber-100/45">
           {t.cameraHint}
         </div>
       )}

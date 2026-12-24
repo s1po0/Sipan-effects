@@ -20,17 +20,6 @@ function json(body: unknown, status = 200) {
   })
 }
 
-function jwtSubject(authHeader: string | null): string | null {
-  if (!authHeader?.startsWith('Bearer ')) return null
-  try {
-    const payload = authHeader.slice(7).split('.')[1]
-    const decoded = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')))
-    return typeof decoded.sub === 'string' ? decoded.sub : null
-  } catch {
-    return null
-  }
-}
-
 function makeCode(): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
   let out = ''
@@ -42,8 +31,9 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405)
 
-  const uid = jwtSubject(req.headers.get('Authorization'))
-  if (!uid) return json({ error: 'unauthorized' }, 401)
+  const authHeader = req.headers.get('Authorization')
+  const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null
+  if (!token) return json({ error: 'unauthorized' }, 401)
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
@@ -51,6 +41,11 @@ Deno.serve(async (req) => {
   const db = createClient(supabaseUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
+
+  // Verify the JWT with Supabase Auth — never trust an unsigned payload.
+  const { data: authData, error: authError } = await db.auth.getUser(token)
+  const uid = authData?.user?.id
+  if (authError || !uid) return json({ error: 'unauthorized' }, 401)
 
   let body: Record<string, unknown>
   try {
@@ -84,6 +79,8 @@ Deno.serve(async (req) => {
       if (findErr) return json({ error: findErr.message }, 500)
       if (!game) return json({ error: 'room_not_found' }, 404)
       if (game.white_player_id === uid) return json({ game, side: 'w' })
+      // Returning guest rejoins their own seat instead of seeing room_full.
+      if (game.black_player_id === uid) return json({ game, side: 'b' })
       if (game.black_player_id && game.black_player_id !== uid) return json({ error: 'room_full' }, 409)
       if (game.status === 'finished') return json({ error: 'room_finished' }, 409)
       const { data, error } = await db

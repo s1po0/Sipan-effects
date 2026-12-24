@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { Chess, type Square } from 'chess.js'
 import { useGameStore } from '../store/useGameStore'
 import type { PieceKind, Side } from '../types'
@@ -25,14 +25,21 @@ export function PieceLayer() {
   const flipped = useGameStore((s) => s.flipped)
   const checkSquare = useGameStore((s) => s.checkSquare)
   const finishAnimation = useGameStore((s) => s.finishAnimation)
+  const selectSquare = useGameStore((s) => s.selectSquare)
+
+  const handlePieceClick = (sq: Square) => (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation()
+    if (e.delta > 6) return // ignore camera drags
+    selectSquare(sq)
+  }
 
   const displayFen = animation ? animation.preMoveFen : chess.fen()
   const pieces = useMemo<DisplayPiece[]>(() => {
     const c = new Chess(displayFen)
     const out: DisplayPiece[] = []
-    c.board().forEach((row, r) => {
-      row.forEach((p, f) => {
-        if (p) out.push({ sq: `${'abcdefgh'[f]}${r + 1}` as Square, type: p.type, side: p.color })
+    c.board().forEach((row) => {
+      row.forEach((p) => {
+        if (p) out.push({ sq: p.square, type: p.type, side: p.color })
       })
     })
     return out
@@ -87,7 +94,7 @@ export function PieceLayer() {
 
       group.visible = visible
       group.position.set(x, y, z)
-      group.rotation.x = tilt
+      group.rotation.set(tilt, orient ? Math.PI : 0, 0)
       group.scale.setScalar(scale)
     })
 
@@ -104,6 +111,8 @@ export function PieceLayer() {
             else refs.current.delete(p.sq)
           }}
           position={[...squarePos(p.sq, flipped).map((v, i) => (i === 1 ? Y_BASE : v))] as [number, number, number]}
+          rotation={[0, flipped ? Math.PI : 0, 0]}
+          onClick={handlePieceClick(p.sq)}
         >
           <Piece type={p.type} side={p.side} check={checkSquare === p.sq} />
         </group>

@@ -27,5 +27,12 @@ export const IconCpu = (p: P) => <svg {...base(p)}><rect x="4" y="4" width="16" 
 export const IconClose = (p: P) => <svg {...base(p)}><path d="M18 6 6 18M6 6l12 12" /></svg>
 export const IconCopy = (p: P) => <svg {...base(p)}><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
 export const IconFlame = (p: P) => <svg {...base(p)}><path d="M12 22c4 0 7-2.7 7-6.5 0-2.6-1.5-4.5-3-6-.2 1.6-1 2.6-2 3 0-3-1-5.5-3-7.5-.4 2.5-1.6 4-3 5.5C6.8 12.4 5 14.1 5 16.5 5 20 8 22 12 22z" /></svg>
+export const IconSunEmblem = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="4.4" fill="currentColor" stroke="none" opacity="0.92" />
+    <circle cx="12" cy="12" r="6.3" opacity="0.55" />
+    <path d="M12 1.6v2.4m0 16v2.4M1.6 12H4m16 0h2.4M4.6 4.6l1.7 1.7m11.4 11.4 1.7 1.7M19.4 4.6l-1.7 1.7M6.3 17.7l-1.7 1.7" />
+  </svg>
+)
 export const IconRefresh = (p: P) => <svg {...base(p)}><path d="M21 12a9 9 0 1 1-3-6.7L21 8" /><path d="M21 3v5h-5" /></svg>
 export const IconChevron = (p: P) => <svg {...base(p)}><path d="m6 9 6 6 6-6" /></svg>

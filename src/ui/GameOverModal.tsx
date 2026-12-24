@@ -1,13 +1,37 @@
+import { useEffect, useState } from 'react'
 import { t } from '../i18n/sorani'
 import { useGameStore } from '../store/useGameStore'
-import { IconFlame, IconRefresh } from './Icons'
+import { IconClose, IconFlame, IconRefresh } from './Icons'
 
 export function GameOverModal() {
   const gameOver = useGameStore((s) => s.gameOver)
+  const animation = useGameStore((s) => s.animation)
   const online = useGameStore((s) => s.online)
   const newGame = useGameStore((s) => s.newGame)
+  const [ready, setReady] = useState(false)
+
+  // Let the final move, Newroz fire cascade and camera cinematic play first.
+  useEffect(() => {
+    if (!gameOver || animation) {
+      setReady(false)
+      return
+    }
+    const timer = window.setTimeout(() => setReady(true), 2500)
+    return () => window.clearTimeout(timer)
+  }, [gameOver, animation])
 
   if (!gameOver) return null
+  if (!ready) {
+    return (
+      <button
+        onClick={() => setReady(true)}
+        className="glass-soft absolute left-1/2 top-28 z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold text-amber-200 active:scale-95"
+      >
+        <IconClose className="h-3.5 w-3.5" />
+        {t.skipCinematic}
+      </button>
+    )
+  }
 
   let title: string = t.draw
   let desc = ''

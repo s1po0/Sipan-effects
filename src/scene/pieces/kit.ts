@@ -61,8 +61,26 @@ const mats = {
   ivoryLight: new THREE.MeshStandardMaterial({ color: '#f8f0de', roughness: 0.45, metalness: 0.05 }),
   gold: new THREE.MeshStandardMaterial({ color: '#d6a141', roughness: 0.28, metalness: 0.78, emissive: '#4a2a05', emissiveIntensity: 0.28 }),
   goldGlow: new THREE.MeshStandardMaterial({ color: '#ffcf70', roughness: 0.2, metalness: 0.5, emissive: '#ff9c2a', emissiveIntensity: 1.1 }),
-  obsidian: new THREE.MeshStandardMaterial({ color: '#1b1922', roughness: 0.35, metalness: 0.42 }),
-  obsidianDark: new THREE.MeshStandardMaterial({ color: '#100e14', roughness: 0.5, metalness: 0.3 }),
+  // Glossy volcanic glass with deep crimson under-glow and clearcoat highlights
+  // so carved details stay legible even in Zahhak's storm.
+  obsidian: new THREE.MeshPhysicalMaterial({
+    color: '#171420',
+    roughness: 0.14,
+    metalness: 0.58,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.12,
+    emissive: '#3d0711',
+    emissiveIntensity: 0.32,
+  }),
+  obsidianDark: new THREE.MeshPhysicalMaterial({
+    color: '#0e0c14',
+    roughness: 0.2,
+    metalness: 0.5,
+    clearcoat: 0.75,
+    clearcoatRoughness: 0.18,
+    emissive: '#2a050c',
+    emissiveIntensity: 0.28,
+  }),
   crimson: new THREE.MeshStandardMaterial({ color: '#8e1d2c', roughness: 0.32, metalness: 0.55, emissive: '#b31224', emissiveIntensity: 0.55 }),
   crimsonGlow: new THREE.MeshStandardMaterial({ color: '#ff4b4b', roughness: 0.25, metalness: 0.2, emissive: '#ff1e32', emissiveIntensity: 1.5 }),
 }

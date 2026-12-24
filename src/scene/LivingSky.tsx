@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGameStore } from '../store/useGameStore'
@@ -68,52 +68,52 @@ interface Mood {
 }
 
 const DAWN: Mood = {
-  horizon: new THREE.Color('#ffb978'),
-  mid: new THREE.Color('#d87d68'),
-  zenith: new THREE.Color('#2c5688'),
-  sunColor: new THREE.Color('#ffd58a'),
-  sunHeight: 0.22,
-  sunIntensity: 1.35,
+  horizon: new THREE.Color('#ffd693'),
+  mid: new THREE.Color('#eda066'),
+  zenith: new THREE.Color('#52769c'),
+  sunColor: new THREE.Color('#ffe0a1'),
+  sunHeight: 0.2,
+  sunIntensity: 1.7,
   stars: 0.0,
-  ambient: 0.85,
-  sunLight: 2.6,
-  fog: 0.014,
-  fogColor: new THREE.Color('#d79a79'),
-  rockColor: new THREE.Color('#7c6158'),
-  snowColor: new THREE.Color('#ffe8cf'),
+  ambient: 1.0,
+  sunLight: 3.1,
+  fog: 0.0042,
+  fogColor: new THREE.Color('#e9b786'),
+  rockColor: new THREE.Color('#9a7660'),
+  snowColor: new THREE.Color('#fff2dd'),
   fireTarget: 1,
 }
 const DUSK: Mood = {
-  horizon: new THREE.Color('#a46a72'),
-  mid: new THREE.Color('#4b4263'),
-  zenith: new THREE.Color('#172138'),
-  sunColor: new THREE.Color('#d99b8e'),
-  sunHeight: 0.08,
-  sunIntensity: 0.55,
-  stars: 0.45,
-  ambient: 0.55,
-  sunLight: 1.5,
-  fog: 0.022,
-  fogColor: new THREE.Color('#3d3243'),
-  rockColor: new THREE.Color('#544a55'),
-  snowColor: new THREE.Color('#c9c4d4'),
-  fireTarget: 0.42,
+  horizon: new THREE.Color('#f8ba76'),
+  mid: new THREE.Color('#d0865f'),
+  zenith: new THREE.Color('#405d80'),
+  sunColor: new THREE.Color('#ffcf86'),
+  sunHeight: 0.13,
+  sunIntensity: 1.35,
+  stars: 0.08,
+  ambient: 0.92,
+  sunLight: 2.6,
+  fog: 0.006,
+  fogColor: new THREE.Color('#c89573'),
+  rockColor: new THREE.Color('#8a6a5c'),
+  snowColor: new THREE.Color('#f9e7d2'),
+  fireTarget: 0.58,
 }
 const STORM: Mood = {
-  horizon: new THREE.Color('#4a1b26'),
-  mid: new THREE.Color('#1d121b'),
-  zenith: new THREE.Color('#07060b'),
-  sunColor: new THREE.Color('#9c2b3b'),
-  sunHeight: -0.05,
-  sunIntensity: 0.12,
+  horizon: new THREE.Color('#5c2230'),
+  mid: new THREE.Color('#241720'),
+  zenith: new THREE.Color('#0a0810'),
+  sunColor: new THREE.Color('#b83a46'),
+  sunHeight: -0.04,
+  sunIntensity: 0.2,
   stars: 0.15,
-  ambient: 0.22,
-  sunLight: 0.45,
-  fog: 0.045,
-  fogColor: new THREE.Color('#1b0d15'),
-  rockColor: new THREE.Color('#241b22'),
-  snowColor: new THREE.Color('#5c4a55'),
-  fireTarget: 0.02,
+  ambient: 0.34,
+  sunLight: 0.7,
+  fog: 0.015,
+  fogColor: new THREE.Color('#291620'),
+  rockColor: new THREE.Color('#2e222a'),
+  snowColor: new THREE.Color('#8a7480'),
+  fireTarget: -0.1,
 }
 
 function mixMood(out: Mood, a: Mood, b: Mood, t: number) {
@@ -143,19 +143,64 @@ interface Peak {
 }
 
 function makePeaks(): Peak[] {
-  const heights = [7.5, 10.2, 8.4, 12.0, 9.1, 11.4, 8.8, 13.2, 9.6, 10.8, 7.9, 11.9, 8.5, 10.3, 12.5, 9.2]
+  // A wide Zagros range behind the summit so snow caps and Newroz fires read
+  // clearly above the board in portrait framing (16 peaks, one fire each).
+  const heights = [6.2, 8.4, 7.1, 9.6, 7.8, 9.1, 6.9, 10.2, 7.4, 8.9, 6.6, 9.8, 7.2, 8.2, 9.4, 6.8]
   return heights.map((height, i) => {
-    const angle = (i / heights.length) * Math.PI * 2 + (i % 2 ? 0.08 : -0.05)
-    const dist = 16 + (i % 3) * 4.2
+    const angle = 0.08 + (i / (heights.length - 1)) * (Math.PI - 0.16)
+    const row = i % 2 === 0 ? 0 : 1
+    const dist = (row ? 36 : 27) + (i % 3) * 2.2
     return {
       x: Math.cos(angle) * dist,
-      z: Math.sin(angle) * dist,
-      height,
-      radius: 3.6 + (i % 4) * 0.7,
+      z: -Math.sin(angle) * dist,
+      height: height + row * 1.4,
+      radius: 3.1 + (i % 4) * 0.55,
       seed: i * 13 + 7,
-      fireIndex: i % 7,
+      fireIndex: i,
     }
   })
+}
+
+const PANO_WARM = new THREE.Color('#ffd8a2')
+const PANO_BRIGHT = new THREE.Color('#ffecbd')
+const PANO_COLD = new THREE.Color('#8d3e48')
+
+const panoramaVertex = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`
+
+const panoramaFragment = /* glsl */ `
+uniform sampler2D uMap;
+uniform vec3 uTint;
+uniform float uOpacity;
+varying vec2 vUv;
+void main() {
+  vec3 col = texture2D(uMap, vUv).rgb * uTint;
+  float sideFade = smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.86, vUv.x);
+  float bottomFade = smoothstep(0.08, 0.42, vUv.y);
+  gl_FragColor = vec4(col, uOpacity * sideFade * bottomFade);
+}
+`
+
+/** Soft radial ember glow used as a sprite above each lit Zagros peak. */
+function fireGlowTexture() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 128
+  const ctx = c.getContext('2d')!
+  const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62)
+  g.addColorStop(0, 'rgba(255,248,210,1)')
+  g.addColorStop(0.22, 'rgba(255,190,90,0.8)')
+  g.addColorStop(0.55, 'rgba(255,105,32,0.32)')
+  g.addColorStop(1, 'rgba(255,60,20,0)')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, 128, 128)
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
 }
 
 export function LivingSky() {
@@ -195,14 +240,41 @@ export function LivingSky() {
   } as Mood), [])
 
   const peaks = useMemo(() => makePeaks(), [])
-  const fireOuterRefs = useRef<Array<THREE.Mesh | null>>(Array(7).fill(null))
-  const fireInnerRefs = useRef<Array<THREE.Mesh | null>>(Array(7).fill(null))
-  const fireThresholds = useMemo(() => Array.from({ length: 7 }, (_, i) => i / 7), [])
+  const fireOuterRefs = useRef<Array<THREE.Mesh | null>>(Array(peaks.length).fill(null))
+  const fireInnerRefs = useRef<Array<THREE.Mesh | null>>(Array(peaks.length).fill(null))
+  const fireSpriteRefs = useRef<Array<THREE.Sprite | null>>(Array(peaks.length).fill(null))
+  const fireThresholds = useMemo(() => Array.from({ length: peaks.length }, (_, i) => 0.05 + (i / peaks.length) * 0.7), [peaks.length])
+  const glowTex = useMemo(() => fireGlowTexture(), [])
 
-  const fog = useMemo(() => new THREE.FogExp2('#3d3243', 0.022), [])
+  // Optional user-supplied panorama at /public/background.jpg, tinted by the live evaluation.
+  const [panorama, setPanorama] = useState<THREE.Texture | null>(null)
+  const panoramaUniforms = useMemo(() => ({
+    uMap: { value: null as THREE.Texture | null },
+    uTint: { value: new THREE.Color('#ffd6a0') },
+    uOpacity: { value: 0.72 },
+  }), [])
+  useEffect(() => {
+    let alive = true
+    new THREE.TextureLoader().load(
+      '/background.jpg',
+      (tex) => {
+        if (!alive) { tex.dispose(); return }
+        tex.colorSpace = THREE.SRGBColorSpace
+        tex.wrapS = THREE.ClampToEdgeWrapping
+        panoramaUniforms.uMap.value = tex
+        setPanorama(tex)
+      },
+      undefined,
+      () => { /* no panorama yet — the procedural Zagros sky remains */ },
+    )
+    return () => { alive = false }
+  }, [panoramaUniforms])
+  useEffect(() => () => { panorama?.dispose() }, [panorama])
+
+  const fog = useMemo(() => new THREE.FogExp2('#c89573', 0.006), [])
 
   useFrame((_, delta) => {
-    const dt = Math.min(delta, 0.05)
+    const dt = Math.min(delta, 0.4) // time-correct transitions even on low-fps devices
     const s = useGameStore.getState()
     const st = current.current
 
@@ -237,10 +309,10 @@ export function LivingSky() {
 
     // Apply to sky shader
     const u = uniforms
-    u.uHorizon.value.lerp(targetMood.horizon, Math.min(1, dt * 2.2))
-    u.uMid.value.lerp(targetMood.mid, Math.min(1, dt * 2.2))
-    u.uZenith.value.lerp(targetMood.zenith, Math.min(1, dt * 2.2))
-    u.uSunColor.value.lerp(targetMood.sunColor, Math.min(1, dt * 2.2))
+    u.uHorizon.value.lerp(targetMood.horizon, (1 - Math.exp(-2.4 * dt)))
+    u.uMid.value.lerp(targetMood.mid, (1 - Math.exp(-2.4 * dt)))
+    u.uZenith.value.lerp(targetMood.zenith, (1 - Math.exp(-2.4 * dt)))
+    u.uSunColor.value.lerp(targetMood.sunColor, (1 - Math.exp(-2.4 * dt)))
     u.uSunHeight.value = THREE.MathUtils.damp(u.uSunHeight.value, targetMood.sunHeight, 1.2, dt)
     u.uSunIntensity.value = THREE.MathUtils.damp(u.uSunIntensity.value, targetMood.sunIntensity, 1.2, dt)
     u.uStars.value = THREE.MathUtils.damp(u.uStars.value, targetMood.stars, 1.2, dt)
@@ -251,18 +323,18 @@ export function LivingSky() {
     if (ambient.current) ambient.current.intensity = THREE.MathUtils.damp(ambient.current.intensity, targetMood.ambient, 1.5, dt)
     if (sun.current) {
       sun.current.intensity = THREE.MathUtils.damp(sun.current.intensity, targetMood.sunLight, 1.5, dt) + st.lightning * 2.2
-      sun.current.color.lerp(targetMood.sunColor, Math.min(1, dt * 2))
+      sun.current.color.lerp(targetMood.sunColor, (1 - Math.exp(-2.2 * dt)))
       sun.current.position.set(-12, 7 + targetMood.sunHeight * 16, -20)
     }
-    fog.color.lerp(targetMood.fogColor, Math.min(1, dt * 2))
+    fog.color.lerp(targetMood.fogColor, (1 - Math.exp(-2.2 * dt)))
     fog.density = THREE.MathUtils.damp(fog.density, targetMood.fog, 1.2, dt)
     if (scene.fog !== fog) scene.fog = fog
-    rockMat.color.lerp(targetMood.rockColor, Math.min(1, dt * 2))
-    snowMat.color.lerp(targetMood.snowColor, Math.min(1, dt * 2))
+    rockMat.color.lerp(targetMood.rockColor, (1 - Math.exp(-2.2 * dt)))
+    snowMat.color.lerp(targetMood.snowColor, (1 - Math.exp(-2.2 * dt)))
 
-    // Peak-by-peak ignition
+    // Peak-by-peak ignition (one ref per peak, so every fire can go out)
     let totalFire = 0
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < peaks.length; i++) {
       const outer = fireOuterRefs.current[i]
       const inner = fireInnerRefs.current[i]
       if (!outer || !inner) continue
@@ -272,12 +344,26 @@ export function LivingSky() {
       const scale = Math.max(0.001, peakOn * flicker)
       outer.scale.set(scale, scale * (1.15 + 0.1 * Math.sin(u.uTime.value * 9 + i)), scale)
       inner.scale.set(scale * 0.62, scale * 0.85, scale * 0.62)
-      outer.visible = peakOn > 0.02
-      inner.visible = peakOn > 0.02
+      outer.visible = peakOn > 0.04
+      inner.visible = peakOn > 0.04
+      const sprite = fireSpriteRefs.current[i]
+      if (sprite) {
+        const s = Math.max(0.001, peakOn * (3.3 + 0.25 * Math.sin(u.uTime.value * 6 + i)))
+        sprite.scale.set(s, s * 1.15, 1)
+        ;(sprite.material as THREE.SpriteMaterial).opacity = peakOn * 0.58
+        sprite.visible = peakOn > 0.04
+      }
     }
-    fireOuter.opacity = 0.55 + 0.25 * Math.sin(u.uTime.value * 5)
+    fireOuter.opacity = 0.65 + 0.2 * Math.sin(u.uTime.value * 5)
+    if (panoramaUniforms.uMap.value) {
+      panoramaUniforms.uTint.value
+        .copy(PANO_WARM)
+        .lerp(PANO_BRIGHT, Math.max(0, st.score) * 0.6)
+        .lerp(PANO_COLD, Math.max(0, -st.score) * 0.85)
+      panoramaUniforms.uOpacity.value = 0.55 + 0.25 * (1 - (st.score + 1) / 2)
+    }
     if (fireLight.current) {
-      fireLight.current.intensity = THREE.MathUtils.damp(fireLight.current.intensity, (totalFire / 7) * 3.2, 2, dt)
+      fireLight.current.intensity = THREE.MathUtils.damp(fireLight.current.intensity, (totalFire / peaks.length) * 4.2, 2, dt)
     }
   })
 
@@ -313,55 +399,98 @@ export function LivingSky() {
         shadow-camera-near={1}
         shadow-camera-far={60}
       />
+      {/* Crimson rim lights pick out glossy obsidian details from behind Zahhak's army */}
+      <directionalLight position={[11, 6.5, -22]} color="#ff3b4a" intensity={2.1} />
+      <directionalLight position={[-13, 4.5, -19]} color="#ff6a3c" intensity={1.15} />
       <pointLight ref={fireLight} position={[0, 4.5, 0]} color="#ff8a3c" intensity={1.2} distance={28} decay={1.8} />
 
-      {/* Zagros mountain ring — rugged low-poly crags with snow caps and Newroz beacons */}
-      {peaks.map((p, i) => (
-        <group key={i} position={[p.x, -1.2, p.z]}>
-          <mesh
-            material={rockMat}
-            position={[0, p.height * 0.5, 0]}
-            rotation={[0, p.seed, 0]}
-            scale={[1 + (p.seed % 3) * 0.12, 1, 0.8 + (p.seed % 4) * 0.1]}
-            receiveShadow
-          >
-            <coneGeometry args={[p.radius, p.height, 6 + (i % 3)]} />
-          </mesh>
-          <mesh
-            material={snowMat}
-            position={[0, p.height * 0.78, 0]}
-            rotation={[0, p.seed, 0]}
-            scale={[1 + (p.seed % 3) * 0.12, 1, 0.8 + (p.seed % 4) * 0.1]}
-          >
-            <coneGeometry args={[p.radius * 0.29, p.height * 0.28, 6 + (i % 3)]} />
-          </mesh>
-          {/* Newroz fire on 7 of the peaks */}
-          {p.fireIndex < 7 && (
-            <group position={[0, p.height * 0.92, 0]}>
+      {panorama && (
+        <mesh position={[0, 11, 0]} renderOrder={-1}>
+          <cylinderGeometry args={[92, 92, 62, 48, 1, true, Math.PI * 0.58, Math.PI * 0.84]} />
+          <shaderMaterial
+            vertexShader={panoramaVertex}
+            fragmentShader={panoramaFragment}
+            uniforms={panoramaUniforms}
+            side={THREE.BackSide}
+            transparent
+            depthWrite={false}
+            fog={false}
+          />
+        </mesh>
+      )}
+
+      {/* Grounded Zagros range — crags extend far below the horizon, with snow caps and Newroz beacons */}
+      {peaks.map((p, i) => {
+        const coneH = p.height + 18
+        const baseRadius = p.radius * 3.8
+        const slope = baseRadius / coneH
+        const capH = p.height * 0.42
+        const sx = 1 + (p.seed % 3) * 0.12
+        const sz = 0.8 + (p.seed % 4) * 0.1
+        return (
+          <group key={i} position={[p.x, -1.2, p.z]}>
+            <mesh
+              material={rockMat}
+              position={[0, p.height - coneH * 0.5, 0]}
+              rotation={[0, p.seed, 0]}
+              scale={[sx, 1, sz]}
+              receiveShadow
+            >
+              <coneGeometry args={[baseRadius, coneH, 6 + (i % 3)]} />
+            </mesh>
+            <mesh
+              material={snowMat}
+              position={[0, p.height - capH * 0.5, 0]}
+              rotation={[0, p.seed, 0]}
+              scale={[sx, 1, sz]}
+            >
+              <coneGeometry args={[slope * capH * 1.04, capH, 6 + (i % 3)]} />
+            </mesh>
+            {/* Newroz fire beacon on each peak */}
+            <group position={[0, p.height + 0.7, 0]}>
               <mesh
                 ref={(m) => { fireOuterRefs.current[p.fireIndex] = m }}
                 material={fireOuter}
               >
-                <coneGeometry args={[0.42, 1.7, 7]} />
+                <coneGeometry args={[0.72, 2.6, 7]} />
               </mesh>
               <mesh
                 ref={(m) => { fireInnerRefs.current[p.fireIndex] = m }}
                 material={fireInner}
-                position={[0, -0.15, 0]}
+                position={[0, -0.25, 0]}
               >
-                <coneGeometry args={[0.24, 1.15, 7]} />
+                <coneGeometry args={[0.4, 1.75, 7]} />
               </mesh>
+              <sprite
+                ref={(m) => { fireSpriteRefs.current[p.fireIndex] = m }}
+                position={[0, 0.8, 0]}
+                scale={[4.6, 5.5, 1]}
+              >
+                <spriteMaterial
+                  map={glowTex}
+                  color="#ffb35c"
+                  transparent
+                  opacity={0}
+                  blending={THREE.AdditiveBlending}
+                  depthWrite={false}
+                  fog={false}
+                />
+              </sprite>
             </group>
-          )}
-        </group>
-      ))}
+          </group>
+        )
+      })}
 
-      {/* Summit plateau beneath the board */}
-      <mesh position={[0, -0.75, 0]} receiveShadow material={rockMat}>
+      {/* Summit plateau below the carved block — leaves the front face and kilim rugs visible */}
+      <mesh position={[0, -2.3, 0]} receiveShadow material={rockMat}>
         <cylinderGeometry args={[8.5, 11.5, 1.1, 12]} />
       </mesh>
-      <mesh position={[0, -2.4, 0]} material={rockMat}>
+      <mesh position={[0, -3.45, 0]} material={rockMat}>
         <cylinderGeometry args={[11.2, 16, 3.2, 10]} />
+      </mesh>
+      {/* Broad mountain massif connecting summit to the distant peaks */}
+      <mesh position={[0, -12.5, -14]} material={rockMat}>
+        <cylinderGeometry args={[38, 58, 20, 16]} />
       </mesh>
     </group>
   )

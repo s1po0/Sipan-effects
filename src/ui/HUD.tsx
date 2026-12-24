@@ -1,6 +1,6 @@
 import { t } from '../i18n/sorani'
 import { useGameStore } from '../store/useGameStore'
-import { IconFlame, IconGear, IconHistory, IconSky } from './Icons'
+import { IconGear, IconHistory, IconSky, IconSunEmblem } from './Icons'
 
 function statusText() {
   const s = useGameStore.getState()
@@ -37,43 +37,45 @@ export function HUD() {
 
   return (
     <>
-      {/* Top bar */}
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-5">
-        <div className="pointer-events-auto glass rounded-2xl px-3.5 py-2 sm:px-4">
-          <div className="flex items-center gap-2">
-            <IconFlame className="h-5 w-5 text-amber-400 shrink-0" />
-            <h1 className="gold-text text-base font-extrabold tracking-tight sm:text-lg">{t.title}</h1>
+      {/* Centered gold title with a sun emblem, controls tucked beneath */}
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col items-center px-3 pt-[max(0.55rem,env(safe-area-inset-top))] sm:px-5">
+        <div className="pointer-events-auto glass flex flex-col items-center rounded-2xl px-5 py-1.5 sm:flex-row sm:gap-3 sm:px-6 sm:py-2">
+          <IconSunEmblem className="h-7 w-7 text-amber-300 drop-shadow-[0_0_10px_rgba(255,190,90,0.65)] shrink-0" />
+          <div className="text-center">
+            <h1 className="gold-text text-[16px] font-extrabold leading-tight tracking-tight sm:text-xl">{t.title}</h1>
+            <p className="mt-0.5 text-[9px] text-amber-100/60 sm:text-xs">{t.subtitle}</p>
           </div>
-          <p className="mt-0.5 text-[10px] text-amber-100/55 sm:text-xs">{t.subtitle}</p>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
-          <button
-            onClick={toggleSky}
-            aria-label={t.livingSky}
-            className={`glass flex h-10 w-10 items-center justify-center rounded-xl transition ${skyEnabled ? 'text-amber-300' : 'text-stone-400 opacity-70'}`}
-          >
-            <IconSky />
-          </button>
-          <button
-            onClick={() => setHistoryOpen(true)}
-            aria-label={t.history}
-            className="glass flex h-10 w-10 items-center justify-center rounded-xl text-amber-200/90 transition active:scale-95"
-          >
-            <IconHistory />
-          </button>
-          <button
-            onClick={() => setSettingsOpen(true)}
-            aria-label={t.settings}
-            className="glass flex h-10 w-10 items-center justify-center rounded-xl text-amber-200/90 transition active:scale-95"
-          >
-            <IconGear />
-          </button>
+        <div className="pointer-events-auto mt-2 flex w-full items-center justify-between sm:mt-0 sm:w-auto">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <button
+              onClick={toggleSky}
+              aria-label={t.livingSky}
+              className={`glass flex h-9 w-9 items-center justify-center rounded-xl transition sm:h-10 sm:w-10 ${skyEnabled ? 'text-amber-300' : 'text-stone-400 opacity-70'}`}
+            >
+              <IconSky />
+            </button>
+            <button
+              onClick={() => setHistoryOpen(true)}
+              aria-label={t.history}
+              className="glass flex h-9 w-9 items-center justify-center rounded-xl text-amber-200/90 transition active:scale-95 sm:h-10 sm:w-10"
+            >
+              <IconHistory />
+            </button>
+            <button
+              onClick={() => setSettingsOpen(true)}
+              aria-label={t.settings}
+              className="glass flex h-9 w-9 items-center justify-center rounded-xl text-amber-200/90 transition active:scale-95 sm:h-10 sm:w-10"
+            >
+              <IconGear />
+            </button>
+          </div>
         </div>
       </header>
 
       {/* Status pill */}
-      <div className="pointer-events-none absolute inset-x-0 top-[max(4.6rem,calc(env(safe-area-inset-top)+4.2rem))] z-20 flex justify-center px-3">
+      <div className="pointer-events-none absolute inset-x-0 top-[max(7.1rem,calc(env(safe-area-inset-top)+6.6rem))] z-20 flex justify-center px-3">
         <div
           className={`glass-soft flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[11px] font-semibold sm:text-xs ${
             gameOver
@@ -95,21 +97,22 @@ export function HUD() {
 
       {/* Living Sky evaluation gauge */}
       {skyEnabled && (
-        <div className="pointer-events-none absolute left-2.5 top-1/2 z-20 -translate-y-1/2 sm:left-4">
+        <div className="pointer-events-none absolute left-1.5 top-1/2 z-20 -translate-y-1/2 sm:left-4">
           <div className="flex flex-col items-center gap-1.5">
-            <span className="rounded-md bg-black/55 px-1.5 py-0.5 text-[9px] font-bold text-red-300" dir="ltr">Z</span>
-            <div className="relative h-28 w-2.5 overflow-hidden rounded-full border border-amber-300/35 bg-[#171018] shadow-lg sm:h-36 sm:w-3">
+            <span className="rounded-md bg-black/55 px-1.5 py-0.5 text-[10px] font-bold text-red-300" dir="ltr">Z</span>
+            <div className="relative h-44 w-4 overflow-hidden rounded-full border border-amber-300/50 bg-[#171018] shadow-[0_0_18px_rgba(0,0,0,0.55)] sm:h-52 sm:w-5">
               <div
-                className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#f5d28a] to-[#d9a441] transition-all duration-700"
+                className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#f8dda0] via-[#e6b355] to-[#d9a441] transition-all duration-700"
                 style={{ height: `${whitePct}%` }}
               />
-              <div className="absolute inset-x-0 top-1/2 h-px bg-white/30" />
+              <div className="absolute inset-x-0 top-1/2 h-px bg-white/45" />
+              <div className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 bg-amber-200/25 blur-[2px]" />
             </div>
-            <span className="rounded-md bg-black/55 px-1.5 py-0.5 text-[9px] font-bold text-amber-200" dir="ltr">K</span>
-            <span className="mt-0.5 rounded-md bg-black/55 px-1 py-0.5 font-mono text-[9px] text-amber-100/80" dir="ltr">
+            <span className="rounded-md bg-black/55 px-1.5 py-0.5 text-[10px] font-bold text-amber-200" dir="ltr">K</span>
+            <span className="mt-0.5 rounded-md bg-black/60 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-100/85" dir="ltr">
               {evalText}
             </span>
-            <span className="text-[8px] text-amber-100/45">{evalLabel}</span>
+            <span className="text-[8px] text-amber-100/50">{evalLabel}</span>
           </div>
         </div>
       )}

@@ -11,18 +11,33 @@ import { PieceLayer } from './PieceLayer'
 
 const ORIGIN = new THREE.Vector3(0, 0, 0)
 
-function framing(aspect: number) {
-  // Portrait phones need a wider FOV and a farther camera so the whole board + kilim border fit.
+export function framing(aspect: number) {
+  // Portrait phones: fit the entire board + kilim border horizontally and frame
+  // the Zagros horizon in the top third by aiming slightly above the board.
   if (aspect < 0.78) {
-    return { fov: 58, cam: new THREE.Vector3(0, 13.2, 16.2), top: new THREE.Vector3(0, 17.5, 0.02) }
+    // Lower portrait-first camera: Zagros horizon in the top third,
+    // entire carved block + kilim board in the middle.
+    return {
+      fov: 70,
+      cam: new THREE.Vector3(0, 14, 17),
+      target: new THREE.Vector3(0, 4.5, 0),
+      top: new THREE.Vector3(0, 19.5, 0.02),
+      maxDistance: 36,
+    }
   }
-  return { fov: 42, cam: new THREE.Vector3(0, 9.6, 11.4), top: new THREE.Vector3(0, 15.2, 0.02) }
+  return {
+    fov: 46,
+    cam: new THREE.Vector3(0, 10.6, 13.4),
+    target: new THREE.Vector3(0, 2.0, 0),
+    top: new THREE.Vector3(0, 15.2, 0.02),
+    maxDistance: 26,
+  }
 }
 
 function CameraRig({ controls }: { controls: React.RefObject<OrbitControlsImpl | null> }) {
   const { camera, size } = useThree()
   const aspect = size.width / Math.max(1, size.height)
-  const { fov, cam: normalCam, top: topCam } = framing(aspect)
+  const { fov, cam: normalCam, target: normalTarget, top: topCam } = framing(aspect)
   const topView = useGameStore((s) => s.topView)
   const cameraCue = useGameStore((s) => s.cameraCue)
   const restoredPose = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null)
@@ -36,7 +51,11 @@ function CameraRig({ controls }: { controls: React.RefObject<OrbitControlsImpl |
       pc.fov = fov
       pc.updateProjectionMatrix()
     }
-  }, [fov, camera])
+    if (controls.current && !useGameStore.getState().topView && !useGameStore.getState().cameraCue) {
+      controls.current.target.copy(normalTarget)
+      controls.current.update()
+    }
+  }, [fov, camera, controls, normalTarget])
 
   useEffect(() => {
     if (cameraCue) {
@@ -51,11 +70,11 @@ function CameraRig({ controls }: { controls: React.RefObject<OrbitControlsImpl |
       restoring.current = true
     }
     if (prevTop.current && !topView) {
-      restoredPose.current = { pos: normalCam.clone(), target: ORIGIN.clone() }
+      restoredPose.current = { pos: normalCam.clone(), target: normalTarget.clone() }
       restoring.current = true
     }
     prevTop.current = topView
-  }, [cameraCue, topView, camera, controls, normalCam])
+  }, [cameraCue, topView, camera, controls, normalCam, normalTarget])
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05)
@@ -145,12 +164,12 @@ export function Scene() {
         enableDamping
         dampingFactor={0.08}
         minPolarAngle={0.18}
-        maxPolarAngle={1.18}
+        maxPolarAngle={1.22}
         minAzimuthAngle={-0.95}
         maxAzimuthAngle={0.95}
         minDistance={8.5}
-        maxDistance={initial.cam.length() + 6}
-        target={[0, 0, 0]}
+        maxDistance={initial.maxDistance}
+        target={initial.target.toArray()}
       />
       <CameraRig controls={controls} />
     </Canvas>

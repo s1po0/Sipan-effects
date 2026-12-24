@@ -80,7 +80,7 @@ export function SettingsModal() {
         </div>
 
         <p className="mt-4 text-center text-[10px] leading-relaxed text-amber-100/40">
-          شەترەنجی نەورۆز · کاوا و زەحاک · لە لووتکەی زاگرۆس
+          شەترەنجی نەورۆز · کاوە و زەحاک · لە لووتکەی زاگرۆس
         </p>
       </div>
     </div>
