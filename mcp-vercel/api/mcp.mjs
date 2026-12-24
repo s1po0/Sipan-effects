@@ -229,10 +229,17 @@ export default async function handler(req, res) {
 
   if (req.method === 'OPTIONS') { res.statusCode = 204; res.end(); return; }
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
-  if (req.method === 'GET' && url.pathname !== '/api/mcp' && url.pathname !== '/mcp') {
-    res.statusCode = 200;
-    res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ status: 'ok', server: 'newroz-chess-inspector', mcp_endpoint: '/api/mcp', repo: REPO, branch: BRANCH, head: COMMIT, remote: true, live_url: LIVE_URL }));
+  const health = { status: 'ok', server: 'newroz-chess-inspector', mcp_endpoint: '/api/mcp', repo: REPO, branch: BRANCH, head: COMMIT, remote: true, live_url: LIVE_URL };
+  if (req.method === 'GET') {
+    if (String(req.headers.accept || '').includes('text/event-stream')) {
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'text/event-stream');
+      res.end(': newroz-chess-inspector ready\n\n');
+    } else {
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify(health));
+    }
     return;
   }
   if (req.method !== 'POST') { res.statusCode = 405; res.end(JSON.stringify({ error: 'method_not_allowed' })); return; }

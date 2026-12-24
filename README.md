@@ -35,26 +35,40 @@ Online games authenticate with anonymous sign-in when enabled, and otherwise fal
 
 DPR capped at 2 (1.25 in low-quality mode), shared cached geometries/materials, instanced-friendly effects, lazy engine boot, and a low-quality toggle that disables shadows, antialiasing and capture camera zoom.
 
-## MCP server (for Claude)
+## MCP server (public, credential-free)
 
-`mcp-server/index.mjs` is a read-only Model Context Protocol server that lets Claude
-inspect the actual repository and view the **genuine** browser screenshots as MCP image
-blocks (no AI-generated mockups).
+The Newroz Chess inspector is a read-only Model Context Protocol server that lets any MCP
+client (Claude, Cursor, ChatGPT, Claude Code, …) inspect the actual repository and view the
+**genuine** browser screenshots as MCP image blocks (no AI-generated mockups).
 
-Run it here (already running on port 8787):
+Public Streamable HTTP endpoint (no auth, CORS enabled):
+
+```
+https://newroz-chess.vercel.app/api/mcp
+```
+
+Add it as a remote MCP server in any client:
+
+```json
+{
+  "mcpServers": {
+    "newroz-chess": {
+      "type": "http",
+      "url": "https://newroz-chess.vercel.app/api/mcp"
+    }
+  }
+}
+```
+
+`GET /api/mcp` returns health JSON; `POST /api/mcp` handles Streamable HTTP JSON-RPC.
+The handler in `mcp-vercel/api/mcp.mjs` reads the pinned repository snapshot from jsDelivr.
+
+Local development (`mcp-server/index.mjs`):
 
 ```bash
 npm run mcp            # Streamable HTTP on 0.0.0.0:8787/mcp
 npm run mcp:stdio      # stdio transport for Claude Desktop
 ```
-
-## Optional assets
-
-Drop `public/background.jpg` for a Zagros panorama behind the peaks (automatically tinted by the live evaluation), and/or `public/models/manifest.json` mapping piece codes (`wk`, `bq`, `wp`, …) to `.glb` files in `public/models/` to replace the procedural pieces. Until those files are added, the built-in sky and procedural pieces are used unchanged.
-
-## MCP endpoint
-
-Public Streamable HTTP URL: pending deployment — use `npm run mcp` locally in the meantime.
 
 Claude Desktop / Claude Code stdio config (`mcp-server/claude-config.json`):
 
@@ -68,6 +82,10 @@ Claude Desktop / Claude Code stdio config (`mcp-server/claude-config.json`):
   }
 }
 ```
+
+## Optional assets
+
+Drop `public/background.jpg` for a Zagros panorama behind the peaks (automatically tinted by the live evaluation), and/or `public/models/manifest.json` mapping piece codes (`wk`, `bq`, `wp`, …) to `.glb` files in `public/models/` to replace the procedural pieces. Until those files are added, the built-in sky and procedural pieces are used unchanged.
 
 Tools: `repo_info`, `list_files`, `read_file`, `search_code`, `list_screenshots`,
 `get_screenshot` (returns real PNG image blocks), `git_info`, `get_spec`, `validate_pgn`.
