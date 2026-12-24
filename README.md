@@ -1,1 +1,36 @@
-# Sipan-effects
+# شەترەنجی نەورۆز · Newroz Chess
+
+A premium, mobile-first 3D chess game: **Kawa the Blacksmith vs. Zahhak**, on a carved stone board at a Zagros mountain summit. Built with Vite + React + TypeScript + Tailwind + Three.js / React Three Fiber, `chess.js` for all rules, Stockfish 19 lite single-threaded WASM in a Web Worker, Zustand, and Supabase Realtime.
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+The dev server binds to `0.0.0.0:5173`. Production build: `npm run build`.
+
+## Phases implemented
+
+1. **Board, pieces, full rules** — procedural Lathe/Extrude pieces (one component per piece in `src/scene/pieces/`), carved stone board with a Kurdish kilim CanvasTexture border, full `chess.js` rules including castling (king + rook animated), en passant, promotion picker, undo, move history, captured pieces, and localStorage resume.
+2. **AI and UI** — lazy-loaded Stockfish lite single-threaded WASM worker (`public/engine/`), 4 difficulty levels, Sorani (Kurdish) RTL UI with Noto Sans Arabic, limited orbit camera, top-view toggle, auto-flip in local 2-player mode.
+3. **Living Sky, animations, sound** — custom GLSL sky dome + lighting + Zagros mountains + Newroz peak fires driven by engine evaluation normalized to White's perspective (`tanh(cp/620)`, mate scores mapped to ±1), smooth transitions with an off toggle, checkmate fire cascade / extinction, gliding pieces, knight arc leaps, capture ember shatter with skippable camera zoom, check king pulse, and 100% Web Audio API synthesized sounds.
+4. **Online play with Supabase Realtime** — `newroz_games` / `newroz_moves` tables with RLS (participants SELECT only), both tables in the `supabase_realtime` publication, and the `validate-move` Edge Function (`supabase/functions/validate-move/index.ts`) which authoritatively validates create/join/move/resign/state with `chess.js` using the service role.
+
+## Supabase setup
+
+The migration lives in `supabase/migrations/0001_newroz.sql` and the Edge Function in `supabase/functions/validate-move/index.ts`.
+Client env vars (see `.env.example`):
+
+```
+VITE_SUPABASE_URL=...
+VITE_SUPABASE_ANON_KEY=...           # publishable/anon key (public by design)
+VITE_SUPABASE_FUNCTION_URL=.../functions/v1/validate-move
+```
+
+Online games authenticate with anonymous sign-in when enabled, and otherwise fall back to an instant auto-confirmed guest account so two devices can play with no signup friction. Share the 6-character room code or the `?room=CODE` link.
+
+## Performance
+
+DPR capped at 2 (1.25 in low-quality mode), shared cached geometries/materials, instanced-friendly effects, lazy engine boot, and a low-quality toggle that disables shadows, antialiasing and capture camera zoom.
