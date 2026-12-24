@@ -34,3 +34,40 @@ Online games authenticate with anonymous sign-in when enabled, and otherwise fal
 ## Performance
 
 DPR capped at 2 (1.25 in low-quality mode), shared cached geometries/materials, instanced-friendly effects, lazy engine boot, and a low-quality toggle that disables shadows, antialiasing and capture camera zoom.
+
+## MCP server (for Claude)
+
+`mcp-server/index.mjs` is a read-only Model Context Protocol server that lets Claude
+inspect the actual repository and view the **genuine** browser screenshots as MCP image
+blocks (no AI-generated mockups).
+
+Run it here (already running on port 8787):
+
+```bash
+npm run mcp            # Streamable HTTP on 0.0.0.0:8787/mcp
+npm run mcp:stdio      # stdio transport for Claude Desktop
+```
+
+Public sandbox endpoint (Streamable HTTP, stateless, CORS enabled):
+
+```
+https://8787-ibntyexyzg53kgxm0hdpb.e2b.app/mcp
+```
+
+Claude Desktop / Claude Code stdio config (`mcp-server/claude-config.json`):
+
+```json
+{
+  "mcpServers": {
+    "newroz-chess": {
+      "command": "node",
+      "args": ["/home/user/Sipan-effects/mcp-server/index.mjs", "--stdio"]
+    }
+  }
+}
+```
+
+Tools: `repo_info`, `list_files`, `read_file`, `search_code`, `list_screenshots`,
+`get_screenshot` (returns real PNG image blocks), `git_info`, `get_spec`, `validate_pgn`.
+Resources: `newroz://repo`, `newroz://live-url`, `newroz://screenshots`, `screenshot://{name}`.
+Prompts: `diagnose-bugs`, `review-design`.

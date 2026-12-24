@@ -31,6 +31,10 @@ const LEVEL_CONFIG: Record<AILevel, { skill: number; depth: number; movetime: nu
   4: { skill: 20, depth: 16, movetime: 1500 },
 }
 
+const CDN_BASE = 'https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/'
+const CDN_ALT = 'https://unpkg.com/stockfish@19.0.2/bin/'
+const ENGINE_FILE = 'stockfish-19-lite-single'
+
 function normalizeScore(cpOrMate: number, isMate: boolean, turn: 'w' | 'b'): number {
   const whiteValue = turn === 'w' ? cpOrMate : -cpOrMate
   if (isMate) {
@@ -48,27 +52,88 @@ function formatEval(cpOrMate: number, isMate: boolean, turn: 'w' | 'b'): string 
   return `${pawns > 0 ? '+' : ''}${pawns.toFixed(1)}`
 }
 
+/**
+ * Boot the Stockfish lite single-threaded WASM worker from a CDN via a tiny
+ * importScripts shim (the hash carries the exact .wasm URL Stockfish expects),
+ * falling back to the locally bundled /engine/ files when a CDN is blocked.
+ */
+function cdnWorker(base: string): { worker: Worker; objectUrl: string } {
+  const jsUrl = `${base}${ENGINE_FILE}.js`
+  const wasmUrl = `${base}${ENGINE_FILE}.wasm`
+  const boot = `importScripts(${JSON.stringify(jsUrl)});`
+  const objectUrl = URL.createObjectURL(new Blob([boot], { type: 'text/javascript' }))
+  const worker = new Worker(`${objectUrl}#${wasmUrl}`)
+  return { worker, objectUrl }
+}
+
+function localWorker(): { worker: Worker; objectUrl: string } {
+  return {
+    worker: new Worker(`${import.meta.env.BASE_URL}engine/${ENGINE_FILE}.js`),
+    objectUrl: '',
+  }
+}
+
 class EngineClient {
   private worker: Worker | null = null
+  private objectUrl = ''
   private ready = false
   private queue: string[] = []
   private current: PendingSearch | null = null
   private evalListener: ((info: EvalInfo) => void) | null = null
   private readyResolvers: Array<() => void> = []
+  private bootTimer: number | null = null
+  private sourceIndex = -1
+  private bootPromise: Promise<void> | null = null
+  private disposed = false
 
-  private ensureWorker(): Worker {
-    if (this.worker) return this.worker
-    const url = `${import.meta.env.BASE_URL}engine/stockfish-19-lite-single.js`
-    const w = new Worker(url)
-    this.worker = w
-    w.onmessage = (e: MessageEvent) => this.handleLine(String(e.data ?? ''))
-    w.onerror = (e) => {
-      console.error('[Stockfish] worker error', e)
-      this.ready = false
+  private readonly sources = [
+    () => cdnWorker(CDN_BASE),
+    () => localWorker(),
+    () => cdnWorker(CDN_ALT),
+  ]
+
+  private spawn(index: number) {
+    if (this.bootTimer) window.clearTimeout(this.bootTimer)
+    if (this.worker) this.worker.terminate()
+    if (this.objectUrl) URL.revokeObjectURL(this.objectUrl)
+    this.ready = false
+    this.sourceIndex = index
+
+    let created: { worker: Worker; objectUrl: string }
+    try {
+      created = this.sources[index]()
+    } catch (err) {
+      this.failBoot(err)
+      return
     }
+    this.worker = created.worker
+    this.objectUrl = created.objectUrl
+    this.worker.onmessage = (e: MessageEvent) => this.handleLine(String(e.data ?? ''))
+    this.worker.onerror = (e) => this.failBoot(e)
     this.send('uci')
     this.send('isready')
-    return w
+    // If a source can't boot within 6s, try the next one.
+    this.bootTimer = window.setTimeout(() => this.failBoot(new Error('boot_timeout')), 6000)
+  }
+
+  private failBoot(_err: unknown) {
+    if (this.disposed) return
+    const next = this.sourceIndex + 1
+    if (next < this.sources.length) this.spawn(next)
+    else {
+      if (this.bootTimer) window.clearTimeout(this.bootTimer)
+      this.readyResolvers.forEach((r) => r())
+      this.readyResolvers = []
+    }
+  }
+
+  private ensureWorker(): Promise<void> {
+    if (this.bootPromise) return this.bootPromise
+    this.bootPromise = new Promise<void>((resolve) => {
+      this.readyResolvers.push(resolve)
+      this.spawn(0)
+    })
+    return this.bootPromise
   }
 
   private send(cmd: string) {
@@ -87,10 +152,18 @@ class EngineClient {
     if (line === 'readyok') {
       if (!this.ready) {
         this.ready = true
-        const pending = this.queue.splice(0)
-        pending.forEach((c) => this.worker?.postMessage(c))
+        if (this.bootTimer) window.clearTimeout(this.bootTimer)
+        if (this.objectUrl) {
+          // The boot script has executed; the blob URL can be released.
+          window.setTimeout(() => {
+            URL.revokeObjectURL(this.objectUrl)
+            this.objectUrl = ''
+          }, 1500)
+        }
+        this.queue.splice(0).forEach((c) => this.worker?.postMessage(c))
       }
       this.readyResolvers.splice(0).forEach((r) => r())
+      this.bootPromise = null
       return
     }
     if (line.startsWith('info ') && this.current && !this.current.cancelled) {
@@ -134,9 +207,7 @@ class EngineClient {
   }
 
   async waitReady(): Promise<void> {
-    this.ensureWorker()
-    if (this.ready) return
-    await new Promise<void>((resolve) => this.readyResolvers.push(resolve))
+    await this.ensureWorker()
   }
 
   /** Interrupt any running search; stale results are discarded by sequence. */
@@ -193,21 +264,22 @@ class EngineClient {
   async evaluate(fen: string, depth = 8): Promise<EvalInfo | null> {
     await this.waitReady()
     const pending = this.beginSearch(fen)
-    const order = fen.split(' ')[1] === 'b' ? 'b' : 'w'
     this.send(`go depth ${depth} movetime 180`)
     await new Promise<EngineMove | null>((resolve) => {
       pending.resolve = resolve
     })
-    // `go` always emits a bestmove; the last info score is our evaluation.
-    void order
     return pending.lastEval
   }
 
   dispose() {
+    this.disposed = true
     this.cancel()
     this.worker?.terminate()
+    if (this.objectUrl) URL.revokeObjectURL(this.objectUrl)
     this.worker = null
+    this.objectUrl = ''
     this.ready = false
+    this.bootPromise = null
   }
 }
 

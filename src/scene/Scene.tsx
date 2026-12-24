@@ -9,18 +9,34 @@ import { Effects } from './Effects'
 import { LivingSky } from './LivingSky'
 import { PieceLayer } from './PieceLayer'
 
-const NORMAL_CAM = new THREE.Vector3(0, 9.6, 11.4)
-const TOP_CAM = new THREE.Vector3(0, 15.2, 0.02)
 const ORIGIN = new THREE.Vector3(0, 0, 0)
 
+function framing(aspect: number) {
+  // Portrait phones need a wider FOV and a farther camera so the whole board + kilim border fit.
+  if (aspect < 0.78) {
+    return { fov: 58, cam: new THREE.Vector3(0, 13.2, 16.2), top: new THREE.Vector3(0, 17.5, 0.02) }
+  }
+  return { fov: 42, cam: new THREE.Vector3(0, 9.6, 11.4), top: new THREE.Vector3(0, 15.2, 0.02) }
+}
+
 function CameraRig({ controls }: { controls: React.RefObject<OrbitControlsImpl | null> }) {
-  const { camera } = useThree()
+  const { camera, size } = useThree()
+  const aspect = size.width / Math.max(1, size.height)
+  const { fov, cam: normalCam, top: topCam } = framing(aspect)
   const topView = useGameStore((s) => s.topView)
   const cameraCue = useGameStore((s) => s.cameraCue)
   const restoredPose = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null)
   const restoring = useRef(false)
   const zoomPos = useRef(new THREE.Vector3())
   const prevTop = useRef(topView)
+
+  useEffect(() => {
+    const pc = camera as THREE.PerspectiveCamera
+    if (pc.fov !== fov) {
+      pc.fov = fov
+      pc.updateProjectionMatrix()
+    }
+  }, [fov, camera])
 
   useEffect(() => {
     if (cameraCue) {
@@ -35,11 +51,11 @@ function CameraRig({ controls }: { controls: React.RefObject<OrbitControlsImpl |
       restoring.current = true
     }
     if (prevTop.current && !topView) {
-      restoredPose.current = { pos: NORMAL_CAM.clone(), target: ORIGIN.clone() }
+      restoredPose.current = { pos: normalCam.clone(), target: ORIGIN.clone() }
       restoring.current = true
     }
     prevTop.current = topView
-  }, [cameraCue, topView, camera, controls])
+  }, [cameraCue, topView, camera, controls, normalCam])
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05)
@@ -47,7 +63,7 @@ function CameraRig({ controls }: { controls: React.RefObject<OrbitControlsImpl |
     const c = controls.current
 
     if (topView) {
-      camera.position.lerp(TOP_CAM, 1 - Math.exp(-5 * dt))
+      camera.position.lerp(topCam, 1 - Math.exp(-5 * dt))
       if (c) {
         c.target.lerp(ORIGIN, 1 - Math.exp(-5 * dt))
         c.update()
@@ -87,7 +103,7 @@ function CameraRig({ controls }: { controls: React.RefObject<OrbitControlsImpl |
     }
 
     // Smoothly return to the default framing when leaving top view
-    if (camera.position.distanceTo(NORMAL_CAM) < 0.06) return
+    if (camera.position.distanceTo(normalCam) < 0.06) return
     if (c && !c.enabled) return
   })
 
@@ -99,6 +115,8 @@ export function Scene() {
   const lowQuality = useGameStore((s) => s.lowQuality)
   const topView = useGameStore((s) => s.topView)
   const cameraCue = useGameStore((s) => s.cameraCue)
+  const initial = framing((typeof window !== 'undefined' ? window.innerWidth : 430) /
+    Math.max(1, typeof window !== 'undefined' ? window.innerHeight : 932))
 
   return (
     <Canvas
@@ -110,7 +128,7 @@ export function Scene() {
         powerPreference: 'high-performance',
         alpha: false,
       }}
-      camera={{ position: [0, 9.6, 11.4], fov: 42, near: 0.1, far: 220 }}
+      camera={{ position: initial.cam.toArray(), fov: initial.fov, near: 0.1, far: 220 }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping
         gl.toneMappingExposure = 1.08
@@ -131,7 +149,7 @@ export function Scene() {
         minAzimuthAngle={-0.95}
         maxAzimuthAngle={0.95}
         minDistance={8.5}
-        maxDistance={18}
+        maxDistance={initial.cam.length() + 6}
         target={[0, 0, 0]}
       />
       <CameraRig controls={controls} />
