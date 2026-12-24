@@ -1,0 +1,249 @@
+{
+  "repo": "s1po0/Sipan-effects",
+  "branch": "arena/2dbca22a-sipan-effects",
+  "commit": "326de2a8f61258e2930bda596e7d6c74c9d3a0ea",
+  "live_url": "https://newroz-chess.vercel.app",
+  "files": [
+    {
+      "path": ".env",
+      "bytes": 224
+    },
+    {
+      "path": ".env.example",
+      "bytes": 189
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 73
+    },
+    {
+      "path": "index.html",
+      "bytes": 882
+    },
+    {
+      "path": "mcp-server/claude-config.json",
+      "bytes": 154
+    },
+    {
+      "path": "mcp-server/index.mjs",
+      "bytes": 20144
+    },
+    {
+      "path": "mcp-server/manifest.mjs",
+      "bytes": 1771
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 163961
+    },
+    {
+      "path": "package.json",
+      "bytes": 995
+    },
+    {
+      "path": "postcss.config.js",
+      "bytes": 80
+    },
+    {
+      "path": "public/engine/stockfish-19-lite-single.js",
+      "bytes": 28360
+    },
+    {
+      "path": "public/engine/stockfish-19-lite-single.wasm",
+      "bytes": 1845971
+    },
+    {
+      "path": "README.md",
+      "bytes": 3820
+    },
+    {
+      "path": "screenshots/01-initial-mobile.png",
+      "bytes": 646710
+    },
+    {
+      "path": "screenshots/02-midgame-history.png",
+      "bytes": 335738
+    },
+    {
+      "path": "screenshots/03-storm-topview.png",
+      "bytes": 826231
+    },
+    {
+      "path": "src/App.tsx",
+      "bytes": 2630
+    },
+    {
+      "path": "src/audio/sound.ts",
+      "bytes": 5712
+    },
+    {
+      "path": "src/engine/stockfish.ts",
+      "bytes": 9009
+    },
+    {
+      "path": "src/hooks/useEngine.ts",
+      "bytes": 2909
+    },
+    {
+      "path": "src/i18n/sorani.ts",
+      "bytes": 3748
+    },
+    {
+      "path": "src/index.css",
+      "bytes": 1882
+    },
+    {
+      "path": "src/main.tsx",
+      "bytes": 393
+    },
+    {
+      "path": "src/online/supabase.ts",
+      "bytes": 3048
+    },
+    {
+      "path": "src/online/useOnline.ts",
+      "bytes": 7195
+    },
+    {
+      "path": "src/scene/Board.tsx",
+      "bytes": 6178
+    },
+    {
+      "path": "src/scene/coords.ts",
+      "bytes": 479
+    },
+    {
+      "path": "src/scene/Effects.tsx",
+      "bytes": 2758
+    },
+    {
+      "path": "src/scene/LivingSky.tsx",
+      "bytes": 13410
+    },
+    {
+      "path": "src/scene/PieceLayer.tsx",
+      "bytes": 3403
+    },
+    {
+      "path": "src/scene/pieces/Bishop.tsx",
+      "bytes": 1448
+    },
+    {
+      "path": "src/scene/pieces/King.tsx",
+      "bytes": 3179
+    },
+    {
+      "path": "src/scene/pieces/kit.ts",
+      "bytes": 3880
+    },
+    {
+      "path": "src/scene/pieces/Knight.tsx",
+      "bytes": 1987
+    },
+    {
+      "path": "src/scene/pieces/Pawn.tsx",
+      "bytes": 1234
+    },
+    {
+      "path": "src/scene/pieces/Piece.tsx",
+      "bytes": 1057
+    },
+    {
+      "path": "src/scene/pieces/Queen.tsx",
+      "bytes": 2089
+    },
+    {
+      "path": "src/scene/pieces/Rook.tsx",
+      "bytes": 1879
+    },
+    {
+      "path": "src/scene/Scene.tsx",
+      "bytes": 5149
+    },
+    {
+      "path": "src/scene/textures.ts",
+      "bytes": 3757
+    },
+    {
+      "path": "src/store/useGameStore.ts",
+      "bytes": 21173
+    },
+    {
+      "path": "src/types.ts",
+      "bytes": 1337
+    },
+    {
+      "path": "src/ui/ControlDock.tsx",
+      "bytes": 4730
+    },
+    {
+      "path": "src/ui/GameOverModal.tsx",
+      "bytes": 2288
+    },
+    {
+      "path": "src/ui/HistoryDrawer.tsx",
+      "bytes": 3334
+    },
+    {
+      "path": "src/ui/HUD.tsx",
+      "bytes": 5575
+    },
+    {
+      "path": "src/ui/Icons.tsx",
+      "bytes": 3368
+    },
+    {
+      "path": "src/ui/OnlinePanel.tsx",
+      "bytes": 5634
+    },
+    {
+      "path": "src/ui/PromotionPicker.tsx",
+      "bytes": 1715
+    },
+    {
+      "path": "src/ui/SettingsModal.tsx",
+      "bytes": 3859
+    },
+    {
+      "path": "supabase/functions/validate-move/index.ts",
+      "bytes": 8513
+    },
+    {
+      "path": "supabase/migrations/0001_newroz.sql",
+      "bytes": 3267
+    },
+    {
+      "path": "tailwind.config.js",
+      "bytes": 533
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 558
+    },
+    {
+      "path": "tsconfig.tsbuildinfo",
+      "bytes": 920
+    },
+    {
+      "path": "vite.config.ts",
+      "bytes": 472
+    }
+  ],
+  "screenshots": [
+    {
+      "path": "screenshots/01-initial-mobile.png",
+      "bytes": 646710,
+      "sha256": "d3733d0a1fc7efc4"
+    },
+    {
+      "path": "screenshots/02-midgame-history.png",
+      "bytes": 335738,
+      "sha256": "385f17b9bc5679e4"
+    },
+    {
+      "path": "screenshots/03-storm-topview.png",
+      "bytes": 826231,
+      "sha256": "6d94abe91643293d"
+    }
+  ]
+}
