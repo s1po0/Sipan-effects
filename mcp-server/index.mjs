@@ -27,10 +27,11 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { Chess } from 'chess.js';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const HERE = process.env.MCP_HERE || fileURLToPath(import.meta.url);
+const ROOT = path.resolve(path.dirname(HERE), '..');
 const SHOTS = path.join(ROOT, 'screenshots');
 const SPEC = '/tmp/arena-coding-uploads/Newroz_Chess_Prompt.md';
-const MANIFEST = path.join(path.dirname(fileURLToPath(import.meta.url)), 'manifest.json');
+const MANIFEST = process.env.MCP_MANIFEST || path.join(path.dirname(HERE), 'manifest.json');
 const LIVE_URL = 'https://newroz-chess.vercel.app';
 const REPO = 's1po0/Sipan-effects';
 const BRANCH = 'arena/2dbca22a-sipan-effects';
@@ -398,7 +399,7 @@ function startHttp() {
   });
 }
 
-const invokedDirectly = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const invokedDirectly = process.argv[1] && path.resolve(process.argv[1]) === HERE;
 if (invokedDirectly) {
   if (process.argv.includes('--stdio') || process.env.MCP_TRANSPORT === 'stdio') {
     createMcpServer().connect(new StdioServerTransport()).catch((e) => { console.error(e); process.exit(1); });
