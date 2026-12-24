@@ -1,7 +1,7 @@
 {
   "repo": "s1po0/Sipan-effects",
   "branch": "arena/2dbca22a-sipan-effects",
-  "commit": "27f82537929deda88d6bc8aef4e8cfaf9267d39d",
+  "commit": "20822d0729055dc354c1d1181d5a85db4dcc7dce",
   "live_url": "https://newroz-chess.vercel.app",
   "files": [
     {
@@ -26,11 +26,11 @@
     },
     {
       "path": "mcp-server/index.mjs",
-      "bytes": 20144
+      "bytes": 20163
     },
     {
       "path": "mcp-server/manifest.json",
-      "bytes": 4655
+      "bytes": 4730
     },
     {
       "path": "mcp-server/manifest.mjs",
@@ -58,7 +58,7 @@
     },
     {
       "path": "README.md",
-      "bytes": 3820
+      "bytes": 4182
     },
     {
       "path": "screenshots/01-initial-mobile.png",
@@ -74,7 +74,7 @@
     },
     {
       "path": "src/App.tsx",
-      "bytes": 2630
+      "bytes": 2676
     },
     {
       "path": "src/audio/sound.ts",
@@ -82,15 +82,15 @@
     },
     {
       "path": "src/engine/stockfish.ts",
-      "bytes": 9009
+      "bytes": 9347
     },
     {
       "path": "src/hooks/useEngine.ts",
-      "bytes": 2909
+      "bytes": 3131
     },
     {
       "path": "src/i18n/sorani.ts",
-      "bytes": 3748
+      "bytes": 3749
     },
     {
       "path": "src/index.css",
@@ -106,11 +106,11 @@
     },
     {
       "path": "src/online/useOnline.ts",
-      "bytes": 7195
+      "bytes": 7332
     },
     {
       "path": "src/scene/Board.tsx",
-      "bytes": 6178
+      "bytes": 7262
     },
     {
       "path": "src/scene/coords.ts",
@@ -122,11 +122,11 @@
     },
     {
       "path": "src/scene/LivingSky.tsx",
-      "bytes": 13410
+      "bytes": 18515
     },
     {
       "path": "src/scene/PieceLayer.tsx",
-      "bytes": 3403
+      "bytes": 3742
     },
     {
       "path": "src/scene/pieces/Bishop.tsx",
@@ -138,7 +138,7 @@
     },
     {
       "path": "src/scene/pieces/kit.ts",
-      "bytes": 3880
+      "bytes": 4260
     },
     {
       "path": "src/scene/pieces/Knight.tsx",
@@ -150,7 +150,7 @@
     },
     {
       "path": "src/scene/pieces/Piece.tsx",
-      "bytes": 1057
+      "bytes": 1218
     },
     {
       "path": "src/scene/pieces/Queen.tsx",
@@ -161,16 +161,20 @@
       "bytes": 1879
     },
     {
+      "path": "src/scene/pieces/useGlbPiece.ts",
+      "bytes": 2861
+    },
+    {
       "path": "src/scene/Scene.tsx",
-      "bytes": 5149
+      "bytes": 5771
     },
     {
       "path": "src/scene/textures.ts",
-      "bytes": 3757
+      "bytes": 5609
     },
     {
       "path": "src/store/useGameStore.ts",
-      "bytes": 21173
+      "bytes": 21414
     },
     {
       "path": "src/types.ts",
@@ -182,7 +186,7 @@
     },
     {
       "path": "src/ui/GameOverModal.tsx",
-      "bytes": 2288
+      "bytes": 3120
     },
     {
       "path": "src/ui/HistoryDrawer.tsx",
@@ -190,11 +194,11 @@
     },
     {
       "path": "src/ui/HUD.tsx",
-      "bytes": 5575
+      "bytes": 6088
     },
     {
       "path": "src/ui/Icons.tsx",
-      "bytes": 3368
+      "bytes": 3709
     },
     {
       "path": "src/ui/OnlinePanel.tsx",
@@ -210,11 +214,15 @@
     },
     {
       "path": "supabase/functions/validate-move/index.ts",
-      "bytes": 8513
+      "bytes": 8631
     },
     {
       "path": "supabase/migrations/0001_newroz.sql",
       "bytes": 3267
+    },
+    {
+      "path": "supabase/migrations/0002_private_waiting_rooms.sql",
+      "bytes": 438
     },
     {
       "path": "tailwind.config.js",
@@ -226,7 +234,7 @@
     },
     {
       "path": "tsconfig.tsbuildinfo",
-      "bytes": 920
+      "bytes": 956
     },
     {
       "path": "vite.config.ts",
