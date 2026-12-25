@@ -1,7 +1,7 @@
 {
   "repo": "s1po0/Sipan-effects",
   "branch": "arena/2dbca22a-sipan-effects",
-  "commit": "20822d0729055dc354c1d1181d5a85db4dcc7dce",
+  "commit": "c678ddbdeb93dbdd47e0c170dc33901381851e6f",
   "live_url": "https://newroz-chess.vercel.app",
   "files": [
     {
@@ -30,7 +30,7 @@
     },
     {
       "path": "mcp-server/manifest.json",
-      "bytes": 4730
+      "bytes": 5998
     },
     {
       "path": "mcp-server/manifest.mjs",
@@ -57,20 +57,72 @@
       "bytes": 1845971
     },
     {
+      "path": "public/models/bb.glb",
+      "bytes": 67092
+    },
+    {
+      "path": "public/models/bk.glb",
+      "bytes": 66628
+    },
+    {
+      "path": "public/models/bn.glb",
+      "bytes": 59044
+    },
+    {
+      "path": "public/models/bp.glb",
+      "bytes": 54204
+    },
+    {
+      "path": "public/models/bq.glb",
+      "bytes": 58320
+    },
+    {
+      "path": "public/models/br.glb",
+      "bytes": 53192
+    },
+    {
+      "path": "public/models/manifest.json",
+      "bytes": 315
+    },
+    {
+      "path": "public/models/wb.glb",
+      "bytes": 70632
+    },
+    {
+      "path": "public/models/wk.glb",
+      "bytes": 55516
+    },
+    {
+      "path": "public/models/wn.glb",
+      "bytes": 51352
+    },
+    {
+      "path": "public/models/wp.glb",
+      "bytes": 65560
+    },
+    {
+      "path": "public/models/wq.glb",
+      "bytes": 67580
+    },
+    {
+      "path": "public/models/wr.glb",
+      "bytes": 67472
+    },
+    {
       "path": "README.md",
-      "bytes": 4182
+      "bytes": 4835
     },
     {
       "path": "screenshots/01-initial-mobile.png",
-      "bytes": 646710
+      "bytes": 778389
     },
     {
       "path": "screenshots/02-midgame-history.png",
-      "bytes": 335738
+      "bytes": 403655
     },
     {
       "path": "screenshots/03-storm-topview.png",
-      "bytes": 826231
+      "bytes": 778169
     },
     {
       "path": "src/App.tsx",
@@ -78,7 +130,7 @@
     },
     {
       "path": "src/audio/sound.ts",
-      "bytes": 5712
+      "bytes": 8767
     },
     {
       "path": "src/engine/stockfish.ts",
@@ -117,8 +169,16 @@
       "bytes": 479
     },
     {
+      "path": "src/scene/duels.ts",
+      "bytes": 17777
+    },
+    {
       "path": "src/scene/Effects.tsx",
-      "bytes": 2758
+      "bytes": 2812
+    },
+    {
+      "path": "src/scene/FightFx.tsx",
+      "bytes": 18008
     },
     {
       "path": "src/scene/LivingSky.tsx",
@@ -126,7 +186,7 @@
     },
     {
       "path": "src/scene/PieceLayer.tsx",
-      "bytes": 3742
+      "bytes": 15240
     },
     {
       "path": "src/scene/pieces/Bishop.tsx",
@@ -162,11 +222,11 @@
     },
     {
       "path": "src/scene/pieces/useGlbPiece.ts",
-      "bytes": 2861
+      "bytes": 3365
     },
     {
       "path": "src/scene/Scene.tsx",
-      "bytes": 5771
+      "bytes": 6192
     },
     {
       "path": "src/scene/textures.ts",
@@ -174,11 +234,11 @@
     },
     {
       "path": "src/store/useGameStore.ts",
-      "bytes": 21414
+      "bytes": 22221
     },
     {
       "path": "src/types.ts",
-      "bytes": 1337
+      "bytes": 1453
     },
     {
       "path": "src/ui/ControlDock.tsx",
@@ -234,7 +294,7 @@
     },
     {
       "path": "tsconfig.tsbuildinfo",
-      "bytes": 956
+      "bytes": 1005
     },
     {
       "path": "vite.config.ts",
@@ -244,18 +304,18 @@
   "screenshots": [
     {
       "path": "screenshots/01-initial-mobile.png",
-      "bytes": 646710,
-      "sha256": "d3733d0a1fc7efc4"
+      "bytes": 778389,
+      "sha256": "57baab8475409155"
     },
     {
       "path": "screenshots/02-midgame-history.png",
-      "bytes": 335738,
-      "sha256": "385f17b9bc5679e4"
+      "bytes": 403655,
+      "sha256": "2de9ec3f41a37e95"
     },
     {
       "path": "screenshots/03-storm-topview.png",
-      "bytes": 826231,
-      "sha256": "6d94abe91643293d"
+      "bytes": 778169,
+      "sha256": "bbbd3a8d5dc09b7f"
     }
   ]
 }
