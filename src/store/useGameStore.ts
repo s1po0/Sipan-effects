@@ -1,3 +1,4 @@
+import { BATTLE_IMPACT, BATTLE_MS } from '../scene/battle'
 import { Chess, type Move, type Square } from 'chess.js'
 import { create } from 'zustand'
 import { playSound } from '../audio/sound'
@@ -435,9 +436,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       const captureCount = Math.max(0, history.filter((h) => h.captured).length - 1)
       const duel = pickDuelMove(anim, captureCount, lastDuelId)
       anim.duelId = duel.id
-      anim.impactU = duel.impactU
+      anim.impactU = BATTLE_IMPACT
       anim.tremor = duel.tremor
-      anim.duration = duel.duration
+      anim.duration = BATTLE_MS
       lastDuelId = duel.id
     }
     const gameOver: GameOver | null = s.chess.isCheckmate()

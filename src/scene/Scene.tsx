@@ -96,18 +96,19 @@ function CameraRig({ controls }: { controls: React.RefObject<OrbitControlsImpl |
         useGameStore.getState().dismissCameraCue()
       } else {
         const p = elapsed / cue.duration
-        const bump = Math.sin(Math.PI * p) * 0.32
+        // Move in close, hold through the fight, then pull back.
+        const bump = Math.max(0, Math.min(1, p / 0.18, (1 - p) / 0.14)) * 0.85
         // Impact tremor synchronized with the selected duel's exact clash beat.
         const impactU = cue.impactU ?? 0.4
         const sp = Math.max(0, Math.min(1, (p - (impactU - 0.04)) / 0.18))
         const shake = sp > 0 && sp < 1 ? Math.sin(Math.PI * sp) * (cue.tremor ?? 0.085) : 0
         const target = new THREE.Vector3(...cue.target)
-        zoomPos.current.copy(camera.position).lerp(target.clone().add(new THREE.Vector3(0, 8.2, 9.0)), bump)
+        zoomPos.current.copy(camera.position).lerp(target.clone().add(new THREE.Vector3(0, 6.2, 6.8)), bump)
         zoomPos.current.x += Math.sin(elapsed * 0.09) * shake
         zoomPos.current.y += Math.cos(elapsed * 0.11) * shake * 0.7
         camera.position.lerp(zoomPos.current, 0.45)
         if (c) {
-          c.target.lerp(target.clone().multiplyScalar(0.38), bump * 0.5)
+          c.target.lerp(target, bump * 0.6)
           c.update()
         }
         return
