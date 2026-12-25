@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { Chess, type Square } from 'chess.js'
 import { useGameStore } from '../store/useGameStore'
-import { battleAttacker, battleDefender } from './battle'
+import { battleAttacker, battleDefender, battleStyle } from './battle'
 import { getDuelMove, type DuelMove } from './duels'
 import type { PieceKind, Side } from '../types'
 import { squarePos } from './coords'
@@ -349,15 +349,17 @@ export function PieceLayer() {
       const fighter = sq === anim?.from ? 'a' : sq === anim?.capturedSquare ? 'd' : null
       if (anim && battle && fighter) {
         const f = squarePos(anim.from, orient), v = squarePos(anim.capturedSquare!, orient), to = squarePos(anim.to, orient)
+        const style = battleStyle(anim.piece, anim.color)
         const b = fighter === 'a'
-          ? battleAttacker(t, [f[0], f[2]], [v[0], v[2]], [to[0], to[2]], battle.ux, battle.uz, Y_BASE)
-          : battleDefender(t, [v[0], v[2]], battle.ux, battle.uz, Y_BASE)
+          ? battleAttacker(style, t, [f[0], f[2]], [v[0], v[2]], [to[0], to[2]], battle.ux, battle.uz, Y_BASE)
+          : battleDefender(style, t, [v[0], v[2]], battle.ux, battle.uz, Y_BASE)
         group.visible = b.visible
         group.position.set(b.x, b.y, b.z)
         // Fighters are drawn larger so the exchange reads on a phone.
         const size = 1 + 0.35 * Math.min(1, t / 0.2, Math.max(0, (1 - t) / 0.14))
-        group.scale.set(size, size * b.squash, size)
-        group.rotation.set(battle.uz * b.lean, orient ? Math.PI : 0, -battle.ux * b.lean * orientSign)
+        const wide = size * (b.wide ?? 1)
+        group.scale.set(wide, size * b.squash, wide)
+        group.rotation.set(battle.uz * b.lean, (orient ? Math.PI : 0) + (b.yaw ?? 0), -battle.ux * b.lean * orientSign)
         return
       }
       if (anim && duel && battle) {
