@@ -1,0 +1,321 @@
+{
+  "repo": "s1po0/Sipan-effects",
+  "branch": "arena/2dbca22a-sipan-effects",
+  "commit": "c678ddbdeb93dbdd47e0c170dc33901381851e6f",
+  "live_url": "https://newroz-chess.vercel.app",
+  "files": [
+    {
+      "path": ".env",
+      "bytes": 224
+    },
+    {
+      "path": ".env.example",
+      "bytes": 189
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 73
+    },
+    {
+      "path": "index.html",
+      "bytes": 882
+    },
+    {
+      "path": "mcp-server/claude-config.json",
+      "bytes": 154
+    },
+    {
+      "path": "mcp-server/index.mjs",
+      "bytes": 20163
+    },
+    {
+      "path": "mcp-server/manifest.json",
+      "bytes": 5998
+    },
+    {
+      "path": "mcp-server/manifest.mjs",
+      "bytes": 1771
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 163961
+    },
+    {
+      "path": "package.json",
+      "bytes": 995
+    },
+    {
+      "path": "postcss.config.js",
+      "bytes": 80
+    },
+    {
+      "path": "public/engine/stockfish-19-lite-single.js",
+      "bytes": 28360
+    },
+    {
+      "path": "public/engine/stockfish-19-lite-single.wasm",
+      "bytes": 1845971
+    },
+    {
+      "path": "public/models/bb.glb",
+      "bytes": 67092
+    },
+    {
+      "path": "public/models/bk.glb",
+      "bytes": 66628
+    },
+    {
+      "path": "public/models/bn.glb",
+      "bytes": 59044
+    },
+    {
+      "path": "public/models/bp.glb",
+      "bytes": 54204
+    },
+    {
+      "path": "public/models/bq.glb",
+      "bytes": 58320
+    },
+    {
+      "path": "public/models/br.glb",
+      "bytes": 53192
+    },
+    {
+      "path": "public/models/manifest.json",
+      "bytes": 315
+    },
+    {
+      "path": "public/models/wb.glb",
+      "bytes": 70632
+    },
+    {
+      "path": "public/models/wk.glb",
+      "bytes": 55516
+    },
+    {
+      "path": "public/models/wn.glb",
+      "bytes": 51352
+    },
+    {
+      "path": "public/models/wp.glb",
+      "bytes": 65560
+    },
+    {
+      "path": "public/models/wq.glb",
+      "bytes": 67580
+    },
+    {
+      "path": "public/models/wr.glb",
+      "bytes": 67472
+    },
+    {
+      "path": "README.md",
+      "bytes": 4835
+    },
+    {
+      "path": "screenshots/01-initial-mobile.png",
+      "bytes": 778389
+    },
+    {
+      "path": "screenshots/02-midgame-history.png",
+      "bytes": 403655
+    },
+    {
+      "path": "screenshots/03-storm-topview.png",
+      "bytes": 778169
+    },
+    {
+      "path": "src/App.tsx",
+      "bytes": 2676
+    },
+    {
+      "path": "src/audio/sound.ts",
+      "bytes": 8767
+    },
+    {
+      "path": "src/engine/stockfish.ts",
+      "bytes": 9347
+    },
+    {
+      "path": "src/hooks/useEngine.ts",
+      "bytes": 3131
+    },
+    {
+      "path": "src/i18n/sorani.ts",
+      "bytes": 3749
+    },
+    {
+      "path": "src/index.css",
+      "bytes": 1882
+    },
+    {
+      "path": "src/main.tsx",
+      "bytes": 393
+    },
+    {
+      "path": "src/online/supabase.ts",
+      "bytes": 3048
+    },
+    {
+      "path": "src/online/useOnline.ts",
+      "bytes": 7332
+    },
+    {
+      "path": "src/scene/Board.tsx",
+      "bytes": 7262
+    },
+    {
+      "path": "src/scene/coords.ts",
+      "bytes": 479
+    },
+    {
+      "path": "src/scene/duels.ts",
+      "bytes": 17777
+    },
+    {
+      "path": "src/scene/Effects.tsx",
+      "bytes": 2812
+    },
+    {
+      "path": "src/scene/FightFx.tsx",
+      "bytes": 18008
+    },
+    {
+      "path": "src/scene/LivingSky.tsx",
+      "bytes": 18515
+    },
+    {
+      "path": "src/scene/PieceLayer.tsx",
+      "bytes": 15240
+    },
+    {
+      "path": "src/scene/pieces/Bishop.tsx",
+      "bytes": 1448
+    },
+    {
+      "path": "src/scene/pieces/King.tsx",
+      "bytes": 3179
+    },
+    {
+      "path": "src/scene/pieces/kit.ts",
+      "bytes": 4260
+    },
+    {
+      "path": "src/scene/pieces/Knight.tsx",
+      "bytes": 1987
+    },
+    {
+      "path": "src/scene/pieces/Pawn.tsx",
+      "bytes": 1234
+    },
+    {
+      "path": "src/scene/pieces/Piece.tsx",
+      "bytes": 1218
+    },
+    {
+      "path": "src/scene/pieces/Queen.tsx",
+      "bytes": 2089
+    },
+    {
+      "path": "src/scene/pieces/Rook.tsx",
+      "bytes": 1879
+    },
+    {
+      "path": "src/scene/pieces/useGlbPiece.ts",
+      "bytes": 3365
+    },
+    {
+      "path": "src/scene/Scene.tsx",
+      "bytes": 6192
+    },
+    {
+      "path": "src/scene/textures.ts",
+      "bytes": 5609
+    },
+    {
+      "path": "src/store/useGameStore.ts",
+      "bytes": 22221
+    },
+    {
+      "path": "src/types.ts",
+      "bytes": 1453
+    },
+    {
+      "path": "src/ui/ControlDock.tsx",
+      "bytes": 4730
+    },
+    {
+      "path": "src/ui/GameOverModal.tsx",
+      "bytes": 3120
+    },
+    {
+      "path": "src/ui/HistoryDrawer.tsx",
+      "bytes": 3334
+    },
+    {
+      "path": "src/ui/HUD.tsx",
+      "bytes": 6088
+    },
+    {
+      "path": "src/ui/Icons.tsx",
+      "bytes": 3709
+    },
+    {
+      "path": "src/ui/OnlinePanel.tsx",
+      "bytes": 5634
+    },
+    {
+      "path": "src/ui/PromotionPicker.tsx",
+      "bytes": 1715
+    },
+    {
+      "path": "src/ui/SettingsModal.tsx",
+      "bytes": 3859
+    },
+    {
+      "path": "supabase/functions/validate-move/index.ts",
+      "bytes": 8631
+    },
+    {
+      "path": "supabase/migrations/0001_newroz.sql",
+      "bytes": 3267
+    },
+    {
+      "path": "supabase/migrations/0002_private_waiting_rooms.sql",
+      "bytes": 438
+    },
+    {
+      "path": "tailwind.config.js",
+      "bytes": 533
+    },
+    {
+      "path": "tsconfig.json",
+      "bytes": 558
+    },
+    {
+      "path": "tsconfig.tsbuildinfo",
+      "bytes": 1005
+    },
+    {
+      "path": "vite.config.ts",
+      "bytes": 472
+    }
+  ],
+  "screenshots": [
+    {
+      "path": "screenshots/01-initial-mobile.png",
+      "bytes": 778389,
+      "sha256": "57baab8475409155"
+    },
+    {
+      "path": "screenshots/02-midgame-history.png",
+      "bytes": 403655,
+      "sha256": "2de9ec3f41a37e95"
+    },
+    {
+      "path": "screenshots/03-storm-topview.png",
+      "bytes": 778169,
+      "sha256": "bbbd3a8d5dc09b7f"
+    }
+  ]
+}
