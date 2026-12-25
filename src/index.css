@@ -63,3 +63,16 @@
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
+
+/* Painted Zagros sunset over the empty area above the board (portrait only). */
+.zagros-bg {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 44%;
+  pointer-events: none;
+  background: url('/zagros.jpg') center 60% / cover no-repeat;
+  -webkit-mask-image: linear-gradient(#000 72%, transparent);
+  mask-image: linear-gradient(#000 72%, transparent);
+  transition: filter 1.5s;
+}
+@media (orientation: landscape) { .zagros-bg { display: none; } }

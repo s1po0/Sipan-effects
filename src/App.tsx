@@ -3,6 +3,7 @@ import { unlockAudio } from './audio/sound'
 import { useEngine } from './hooks/useEngine'
 import { t } from './i18n/sorani'
 import { useOnline } from './online/useOnline'
+import { Backdrop } from './ui/Backdrop'
 import { Scene } from './scene/Scene'
 import { useGameStore } from './store/useGameStore'
 import { ControlDock } from './ui/ControlDock'
@@ -45,6 +46,7 @@ export default function App() {
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#120c12]" dir="rtl">
       <Scene />
+      <Backdrop />
       <HUD />
 
       {showHint && !cameraCue && (
