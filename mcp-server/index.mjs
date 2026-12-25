@@ -35,9 +35,9 @@ const MANIFEST = process.env.MCP_MANIFEST || path.join(path.dirname(HERE), 'mani
 const LIVE_URL = 'https://newroz-chess.vercel.app';
 const REPO = 's1po0/Sipan-effects';
 const BRANCH = 'arena/2dbca22a-sipan-effects';
-const DEPLOYMENT = 'dpl_EbbsYCPswgGJ6UYxrCVnAgEGJRGX';
+const DEPLOYMENT = 'dpl_C5JPUNoFXLAZC6e5G75cB5A1fVwA';
 const REMOTE = process.env.MCP_REMOTE === '1';
-const COMMIT = process.env.MCP_COMMIT || 'ee48e4f171159e000c962f0be5f06ea0b6391797';
+const COMMIT = process.env.MCP_COMMIT || '9cb5078e6a3be22f4336ad563899c32fee65c0ff';
 const CDN_BASE = `https://cdn.jsdelivr.net/gh/${REPO}@${COMMIT}`;
 
 const SKIP = new Set(['node_modules', '.git', 'dist', '.cache', '.vite', 'coverage', 'build', 'out', 'mcp-vercel']);

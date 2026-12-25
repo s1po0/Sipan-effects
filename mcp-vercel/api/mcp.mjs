@@ -4,10 +4,10 @@
  */
 const REPO = 's1po0/Sipan-effects';
 const BRANCH = 'arena/2dbca22a-sipan-effects';
-const COMMIT = '7ff7001849afdd058458f75ff7c7765779a80c03';
+const COMMIT = '9cb5078e6a3be22f4336ad563899c32fee65c0ff';
 const CDN = `https://cdn.jsdelivr.net/gh/${REPO}@${COMMIT}`;
 const LIVE_URL = 'https://newroz-chess.vercel.app';
-const DEPLOYMENT = 'dpl_EbbsYCPswgGJ6UYxrCVnAgEGJRGX';
+const DEPLOYMENT = 'dpl_C5JPUNoFXLAZC6e5G75cB5A1fVwA';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
