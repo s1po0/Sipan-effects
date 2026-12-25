@@ -83,9 +83,11 @@ Claude Desktop / Claude Code stdio config (`mcp-server/claude-config.json`):
 }
 ```
 
-## Optional assets
+## Custom 3D piece figurines
 
-Drop `public/background.jpg` for a Zagros panorama behind the peaks (automatically tinted by the live evaluation), and/or `public/models/manifest.json` mapping piece codes (`wk`, `bq`, `wp`, …) to `.glb` files in `public/models/` to replace the procedural pieces. Until those files are added, the built-in sky and procedural pieces are used unchanged.
+All 12 Kawa (ivory stone + gold) and Zahhak (obsidian + glowing lava) GLB figurines are bundled in `public/models/` (`wk.glb` … `bp.glb`) and mapped by `public/models/manifest.json`. They are mesh-optimized (~3–5k triangles, ~50–70 KB each) while preserving the sculpted details, gold relief, torch flames and red lava emissive materials. If a model is missing or fails to load, the built-in procedural piece is used as a fallback.
+
+Drop `public/background.jpg` for an optional Zagros panorama behind the peaks (automatically tinted by the live evaluation).
 
 Tools: `repo_info`, `list_files`, `read_file`, `search_code`, `list_screenshots`,
 `get_screenshot` (returns real PNG image blocks), `git_info`, `get_spec`, `validate_pgn`.

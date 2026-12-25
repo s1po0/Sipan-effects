@@ -4,9 +4,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import type { PieceKind, Side } from '../../types'
 
 /**
- * Optional user-supplied GLB models from /public/models/*.glb.
- * Drop a `manifest.json` there mapping piece codes (wk, bq, wp, ...) to filenames;
- * until then the procedural stone/gold/obsidian meshes are used unchanged.
+ * Custom Kawa / Zahhak GLB figurines from /public/models/*.glb, mapped by
+ * `manifest.json` (piece codes wk, bq, wp, ...). Missing models fall back to
+ * the built-in procedural stone/gold/obsidian meshes.
  */
 type PieceMap = Record<string, string>
 let manifestPromise: Promise<PieceMap> | null = null
@@ -32,6 +32,9 @@ function getManifest(): Promise<PieceMap> {
 function normalize(src: THREE.Group, height: number): THREE.Group {
   const root = new THREE.Group()
   const clone = src.clone(true)
+  // Custom Newroz figurines are sculpted facing +Z; procedural pieces face -Z.
+  // Rotate once so White faces Black (-Z) and Black faces White (+Z) on the board.
+  clone.rotation.y = Math.PI
   const box = new THREE.Box3().setFromObject(clone)
   const size = new THREE.Vector3()
   box.getSize(size)
@@ -42,9 +45,17 @@ function normalize(src: THREE.Group, height: number): THREE.Group {
   scaledBox.getCenter(center)
   clone.position.set(-center.x, -scaledBox.min.y, -center.z)
   clone.traverse((node) => {
-    if ((node as THREE.Mesh).isMesh) {
-      node.castShadow = true
-      node.receiveShadow = true
+    const mesh = node as THREE.Mesh
+    if (!mesh.isMesh) return
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+    for (const mat of mats) {
+      const std = mat as THREE.MeshStandardMaterial
+      if (/^(lava|flame)/i.test(std.name || '') && std.emissive) {
+        std.emissiveIntensity = 1.55
+        std.toneMapped = false
+      }
     }
   })
   root.add(clone)
