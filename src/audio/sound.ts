@@ -7,6 +7,14 @@ type SoundName =
   | 'select'
   | 'move'
   | 'capture'
+  | 'lunge'
+  | 'clash'
+  | 'shatter'
+  | 'slash'
+  | 'smash'
+  | 'thrust'
+  | 'arcane'
+  | 'whirl'
   | 'castle'
   | 'promote'
   | 'check'
@@ -117,11 +125,12 @@ export function unlockAudio() {
   getCtx()
 }
 
-export function playSound(name: SoundName, enabled: boolean, volume = 1) {
+export function playSound(name: SoundName, enabled: boolean, volume = 1, variant = 0) {
   if (!enabled) return
   const c = getCtx()
   if (!c) return
   const v = volume
+  const k = 1 + ((variant % 9) - 4) * 0.03 // subtle per-move pitch signature
   switch (name) {
     case 'select':
       tone(c, 720, 0.07, { type: 'triangle', gain: 0.035 * v, endFreq: 900 })
@@ -134,6 +143,58 @@ export function playSound(name: SoundName, enabled: boolean, volume = 1) {
       noise(c, 0.28, { gain: 0.15 * v, hp: 180, lp: 4200, sweepTo: 320 })
       tone(c, 110, 0.35, { type: 'sine', gain: 0.22 * v, endFreq: 38 })
       tone(c, 310, 0.18, { type: 'triangle', gain: 0.06 * v, endFreq: 130, delay: 0.02 })
+      break
+    case 'lunge':
+      // Charging rush of wind and stone before the duel impact
+      noise(c, 0.34, { gain: 0.075 * v, hp: 320, lp: 2100, sweepTo: 4800 })
+      tone(c, 190, 0.22, { type: 'triangle', gain: 0.045 * v, endFreq: 105 })
+      break
+    case 'clash':
+      // Bronze-on-obsidian strike, low Zagros war drum and flying sparks
+      noise(c, 0.3, { gain: 0.17 * v, hp: 900, lp: 7200, sweepTo: 1400 })
+      tone(c, 1240, 0.24, { type: 'triangle', gain: 0.075 * v, endFreq: 480 })
+      tone(c, 860, 0.34, { type: 'sine', gain: 0.05 * v, endFreq: 340, delay: 0.012 })
+      tone(c, 96, 0.55, { type: 'sine', gain: 0.28 * v, endFreq: 36, attack: 0.003 })
+      noise(c, 0.42, { gain: 0.1 * v, hp: 80, lp: 900, delay: 0.015 })
+      break
+    case 'shatter':
+      // Stone / obsidian fragments scattering across the board
+      noise(c, 0.48, { gain: 0.11 * v, hp: 1400, lp: 8500, sweepTo: 2200, delay: 0.02 })
+      ;[980, 1320, 1740].forEach((f, i) =>
+        tone(c, f * k, 0.16, { type: 'triangle', gain: 0.025 * v, endFreq: f * 0.45 * k, delay: 0.03 + i * 0.035 }),
+      )
+      break
+    case 'slash':
+      // Sharp curved blade: high metallic whistle + crisp cut
+      noise(c, 0.22, { gain: 0.13 * v, hp: 1800, lp: 9000, sweepTo: 2600 })
+      tone(c, 1680 * k, 0.19, { type: 'triangle', gain: 0.06 * v, endFreq: 620 * k })
+      tone(c, 210 * k, 0.24, { type: 'sine', gain: 0.13 * v, endFreq: 74 })
+      break
+    case 'smash':
+      // Heavy stone/iron hammer impact + deep drum
+      tone(c, 82 * k, 0.55, { type: 'sine', gain: 0.26 * v, endFreq: 32, attack: 0.003 })
+      noise(c, 0.38, { gain: 0.16 * v, hp: 90, lp: 1700, sweepTo: 320 })
+      tone(c, 260 * k, 0.18, { type: 'square', gain: 0.04 * v, endFreq: 95 * k, filter: 900 })
+      break
+    case 'thrust':
+      // Spear/arrow pierce: airy zip into a hard bronze ring
+      noise(c, 0.19, { gain: 0.09 * v, hp: 900, lp: 6800, sweepTo: 4200 })
+      tone(c, 1180 * k, 0.26, { type: 'sine', gain: 0.075 * v, endFreq: 520 * k, delay: 0.04 })
+      tone(c, 130 * k, 0.30, { type: 'sine', gain: 0.17 * v, endFreq: 55 })
+      break
+    case 'arcane':
+      // Newroz fire/sun magic: rising shimmer and resonant gong
+      ;[420, 630, 945].forEach((f, i) =>
+        tone(c, f * k, 0.42, { type: 'sine', gain: 0.05 * v, endFreq: f * 1.35 * k, delay: i * 0.025 }),
+      )
+      noise(c, 0.46, { gain: 0.075 * v, hp: 1200, lp: 5600, sweepTo: 1800, delay: 0.02 })
+      tone(c, 105 * k, 0.5, { type: 'sine', gain: 0.18 * v, endFreq: 42 })
+      break
+    case 'whirl':
+      // Cyclone sweep: swirling filtered air + spinning bronze ring
+      noise(c, 0.52, { gain: 0.11 * v, hp: 420, lp: 4200, sweepTo: 900 })
+      tone(c, 540 * k, 0.36, { type: 'triangle', gain: 0.055 * v, endFreq: 1180 * k })
+      tone(c, 110 * k, 0.42, { type: 'sine', gain: 0.19 * v, endFreq: 44 })
       break
     case 'castle':
       tone(c, 135, 0.14, { gain: 0.12 * v, endFreq: 75 })

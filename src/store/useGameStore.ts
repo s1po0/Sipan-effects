@@ -2,6 +2,7 @@ import { Chess, type Move, type Square } from 'chess.js'
 import { create } from 'zustand'
 import { playSound } from '../audio/sound'
 import { engine } from '../engine/stockfish'
+import { pickDuelMove } from '../scene/duels'
 import type {
   AILevel,
   CameraCue,
@@ -21,6 +22,7 @@ const SETTINGS_KEY = 'newroz-chess-settings-v1'
 let animSeq = 1
 let burstSeq = 1
 let cameraSeq = 1
+let lastDuelId: number | null = null
 
 function findKingSquare(chess: Chess, side: Side): Square | null {
   for (const row of chess.board()) {
@@ -97,6 +99,7 @@ function makeAnimation(chessBefore: Chess, move: Move, givesCheck: boolean): Mov
     color: move.color,
     capturedSquare,
     capturedPiece: move.captured,
+    promotion: move.promotion,
     rookFrom,
     rookTo,
     isKnight,
@@ -105,7 +108,9 @@ function makeAnimation(chessBefore: Chess, move: Move, givesCheck: boolean): Mov
     isEnPassant,
     givesCheck,
     startedAt: performance.now(),
-    duration: isKnight ? 620 : isCapture ? 560 : 440,
+    // Captures play one of 100 distinct Battle-Chess-style duels; duel-specific
+    // timing, impact point and camera tremor are assigned by commitMove.
+    duration: isCapture ? 1350 : isKnight ? 620 : 440,
   }
 }
 
@@ -297,6 +302,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     engine.cancel()
     const mode = opts?.mode ?? s.mode
     const level = opts?.level ?? s.level
+    lastDuelId = null
     const chess = new Chess()
     set({
       chess,
@@ -333,6 +339,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (!s) return
     const chess = new Chess()
     try { chess.loadPgn(s.pgn) } catch { return }
+    lastDuelId = null
     const cap = buildCaptured(chess)
     set({
       chess,
@@ -424,6 +431,15 @@ export const useGameStore = create<GameState>((set, get) => ({
     const anim = makeAnimation(before, move, givesCheck)
     const cap = buildCaptured(s.chess)
     const history = buildHistory(s.chess)
+    if (anim.isCapture) {
+      const captureCount = Math.max(0, history.filter((h) => h.captured).length - 1)
+      const duel = pickDuelMove(anim, captureCount, lastDuelId)
+      anim.duelId = duel.id
+      anim.impactU = duel.impactU
+      anim.tremor = duel.tremor
+      anim.duration = duel.duration
+      lastDuelId = duel.id
+    }
     const gameOver: GameOver | null = s.chess.isCheckmate()
       ? { kind: 'checkmate', winner: s.chess.turn() === 'w' ? 'b' : 'w' }
       : s.chess.isStalemate()
@@ -438,18 +454,26 @@ export const useGameStore = create<GameState>((set, get) => ({
                 ? { kind: 'draw' }
                 : null
 
-    // Sound cues (check drum / end fanfare are scheduled on impact in finishAnimation)
+    // Sound cues: capture clashes are triggered on impact by FightFx.
     if (move.flags.includes('p')) playSound('promote', s.soundEnabled)
     else if (move.flags.includes('k') || move.flags.includes('q')) playSound('castle', s.soundEnabled)
-    else if (move.captured) playSound('capture', s.soundEnabled)
+    else if (move.captured) playSound('lunge', s.soundEnabled)
     else playSound('move', s.soundEnabled)
 
+    const impactU = anim.impactU ?? 0.4
     const bursts = anim.capturedSquare
-      ? [...s.bursts, { id: burstSeq++, square: anim.capturedSquare, color: (move.color === 'w' ? 'b' : 'w') as Side, startedAt: anim.startedAt + anim.duration * 0.62 }]
+      ? [...s.bursts, { id: burstSeq++, square: anim.capturedSquare, color: (move.color === 'w' ? 'b' : 'w') as Side, startedAt: anim.startedAt + anim.duration * impactU }]
       : s.bursts
 
     const cameraCue: CameraCue | null = anim.isCapture && !s.lowQuality
-      ? { id: cameraSeq++, target: squareToWorld(anim.capturedSquare ?? to), startedAt: anim.startedAt, duration: 900 }
+      ? {
+          id: cameraSeq++,
+          target: squareToWorld(anim.capturedSquare ?? to),
+          startedAt: anim.startedAt,
+          duration: Math.max(1050, anim.duration - 110),
+          impactU,
+          tremor: anim.tremor,
+        }
       : s.cameraCue
 
     const nextFire = gameOver?.kind === 'checkmate'

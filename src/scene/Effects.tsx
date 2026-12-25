@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import { useGameStore } from '../store/useGameStore'
 import type { EmberBurst } from '../types'
 import { squarePos } from './coords'
+import { FightFx } from './FightFx'
 
 const COUNT = 26
 
@@ -83,6 +84,7 @@ export function Effects() {
   return (
     <group>
       {bursts.map((b) => <EmberBurstMesh key={b.id} burst={b} flipped={flipped} />)}
+      <FightFx />
     </group>
   )
 }

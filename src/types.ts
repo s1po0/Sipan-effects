@@ -28,6 +28,7 @@ export interface MoveAnimation {
   color: Side
   capturedSquare?: Square
   capturedPiece?: PieceKind
+  promotion?: PieceKind
   rookFrom?: Square
   rookTo?: Square
   isKnight: boolean
@@ -35,6 +36,9 @@ export interface MoveAnimation {
   isCastle: boolean
   isEnPassant: boolean
   givesCheck: boolean
+  duelId?: number
+  impactU?: number
+  tremor?: number
   startedAt: number
   duration: number
 }
@@ -51,6 +55,8 @@ export interface CameraCue {
   target: [number, number, number]
   startedAt: number
   duration: number
+  impactU?: number
+  tremor?: number
 }
 
 export interface OnlineRoom {
