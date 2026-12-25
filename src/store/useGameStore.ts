@@ -1,4 +1,5 @@
-import { BATTLE_IMPACT, BATTLE_MS } from '../scene/battle'
+import { playStyle } from '../audio/sound'
+import { BATTLE_IMPACT, BATTLE_MS, battleStyle } from '../scene/battle'
 import { Chess, type Move, type Square } from 'chess.js'
 import { create } from 'zustand'
 import { playSound } from '../audio/sound'
@@ -439,6 +440,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       anim.impactU = BATTLE_IMPACT
       anim.tremor = duel.tremor
       anim.duration = BATTLE_MS
+      playStyle(battleStyle(anim.piece, anim.color), BATTLE_MS * BATTLE_IMPACT, s.soundEnabled)
       lastDuelId = duel.id
     }
     const gameOver: GameOver | null = s.chess.isCheckmate()

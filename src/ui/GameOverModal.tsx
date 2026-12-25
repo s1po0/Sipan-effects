@@ -16,7 +16,7 @@ export function GameOverModal() {
       setReady(false)
       return
     }
-    const timer = window.setTimeout(() => setReady(true), 2500)
+    const timer = window.setTimeout(() => setReady(true), gameOver.kind === 'checkmate' ? 5000 : 2500)
     return () => window.clearTimeout(timer)
   }, [gameOver, animation])
 

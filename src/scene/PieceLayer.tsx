@@ -3,7 +3,8 @@ import * as THREE from 'three'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { Chess, type Square } from 'chess.js'
 import { useGameStore } from '../store/useGameStore'
-import { battleAttacker, battleDefender, battleStyle } from './battle'
+import { playStyle } from '../audio/sound'
+import { BATTLE_IMPACT, BATTLE_MS, battleAttacker, battleDefender, battleStyle } from './battle'
 import { getDuelMove, type DuelMove } from './duels'
 import type { PieceKind, Side } from '../types'
 import { squarePos } from './coords'
@@ -308,6 +309,8 @@ export function PieceLayer() {
 
   const refs = useRef(new Map<string, THREE.Group>())
 
+  const finale = useRef<{ key: string; start: number } | null>(null)
+
   useFrame(() => {
     const now = performance.now()
     const anim = useGameStore.getState().animation
@@ -342,7 +345,41 @@ export function PieceLayer() {
       }
     }
 
+    // Checkmate: the winning king walks over and finishes the other one.
+    const state = useGameStore.getState()
+    const over = state.gameOver
+    let mate: { win: string; lose: string; style: 'hammer' | 'serpent'; t: number } | null = null
+    if (!anim && over?.kind === 'checkmate' && over.winner && over.reason !== 'resign') {
+      const win = pieces.find((p) => p.type === 'k' && p.side === over.winner)
+      const lose = pieces.find((p) => p.type === 'k' && p.side !== over.winner)
+      if (win && lose) {
+        const style = over.winner === 'w' ? 'hammer' : 'serpent'
+        const key = state.chess.fen()
+        if (finale.current?.key !== key) {
+          finale.current = { key, start: now }
+          playStyle(style, BATTLE_MS * BATTLE_IMPACT, state.soundEnabled)
+          const [cx, , cz] = squarePos(lose.sq, false)
+          useGameStore.setState({ cameraCue: { id: now, target: [cx, 0.55, orient ? -cz : cz], startedAt: now, duration: BATTLE_MS + 500, impactU: BATTLE_IMPACT, tremor: 0.16 } })
+        }
+        mate = { win: win.sq, lose: lose.sq, style, t: Math.min(1, (now - finale.current.start) / BATTLE_MS) }
+      }
+    } else if (!over) finale.current = null
+
     refs.current.forEach((group, sq) => {
+      if (mate && (sq === mate.win || sq === mate.lose)) {
+        const a = squarePos(mate.win, orient), d = squarePos(mate.lose, orient)
+        const len = Math.hypot(d[0] - a[0], d[2] - a[2]) || 1
+        const ux = (d[0] - a[0]) / len, uz = (d[2] - a[2]) / len
+        const b = sq === mate.win
+          ? battleAttacker(mate.style, mate.t, [a[0], a[2]], [d[0], d[2]], [a[0], a[2]], ux, uz, Y_BASE)
+          : battleDefender(mate.style, mate.t, [d[0], d[2]], ux, uz, Y_BASE)
+        const size = 1.4, wide = size * (b.wide ?? 1)
+        group.visible = b.visible
+        group.position.set(b.x, b.y, b.z)
+        group.scale.set(wide, size * b.squash, wide)
+        group.rotation.set(uz * b.lean, (orient ? Math.PI : 0) + (b.yaw ?? 0), -ux * b.lean * (orient ? -1 : 1))
+        return
+      }
       const [bx, , bz] = squarePos(sq, orient)
       const p = newPose(bx, bz)
 

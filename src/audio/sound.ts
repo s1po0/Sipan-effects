@@ -245,3 +245,31 @@ export function playSound(name: SoundName, enabled: boolean, volume = 1, variant
       break
   }
 }
+
+/** Signature sound of each fighter, scheduled to land with the finishing blow. */
+export function playStyle(style: string, delayMs: number, enabled: boolean) {
+  if (!enabled) return
+  const c = getCtx()
+  if (!c) return
+  const d = delayMs / 1000
+  const at = (o: number) => Math.max(0, d + o)
+  if (style === 'hammer') {
+    ;[520, 787, 1210].forEach((f) => tone(c, f, 0.7, { type: 'square', gain: 0.035, delay: at(0) }))
+    tone(c, 70, 0.8, { gain: 0.3, endFreq: 32, delay: at(0) })
+  } else if (style === 'serpent') {
+    noise(c, 0.9, { gain: 0.12, hp: 3800, lp: 9000, delay: at(-0.6) })
+    tone(c, 180, 0.7, { type: 'sawtooth', gain: 0.07, endFreq: 40, filter: 700, delay: at(0) })
+  } else if (style === 'trample') {
+    ;[0, 0.14, 0.34].forEach((o) => tone(c, 130, 0.12, { gain: 0.22, endFreq: 55, delay: at(o - 0.34) }))
+    tone(c, 900, 0.5, { type: 'sawtooth', gain: 0.035, endFreq: 380, filter: 2200, delay: at(-0.9) })
+  } else if (style === 'spell') {
+    ;[660, 880, 1320, 1760].forEach((f, i) => tone(c, f, 0.6, { type: 'triangle', gain: 0.05, delay: at(i * 0.08 - 0.3) }))
+  } else if (style === 'crush') {
+    noise(c, 0.8, { gain: 0.2, lp: 500, hp: 40, delay: at(0) })
+    tone(c, 55, 0.9, { gain: 0.3, endFreq: 28, delay: at(0) })
+  } else if (style === 'whirl') {
+    noise(c, 1.2, { gain: 0.08, hp: 500, lp: 1200, sweepTo: 5000, delay: at(-0.9) })
+  } else {
+    ;[0, 0.45].forEach((o) => noise(c, 0.25, { gain: 0.1, hp: 700, lp: 3400, sweepTo: 900, delay: at(o - 0.45) }))
+  }
+}

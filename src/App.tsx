@@ -3,6 +3,7 @@ import { unlockAudio } from './audio/sound'
 import { useEngine } from './hooks/useEngine'
 import { t } from './i18n/sorani'
 import { useOnline } from './online/useOnline'
+import { Extras } from './ui/Extras'
 import { Backdrop } from './ui/Backdrop'
 import { Scene } from './scene/Scene'
 import { useGameStore } from './store/useGameStore'
@@ -48,6 +49,7 @@ export default function App() {
       <Scene />
       <Backdrop />
       <HUD />
+      <Extras />
 
       {showHint && !cameraCue && (
         <div className="pointer-events-none absolute inset-x-0 top-[max(9.2rem,calc(env(safe-area-inset-top)+8.7rem))] z-10 flex justify-center px-6 text-center text-[11px] text-amber-100/45">
