@@ -18,9 +18,9 @@ export function framing(aspect: number) {
     // Lower portrait-first camera: Zagros horizon in the top third,
     // entire carved block + kilim board in the middle.
     return {
-      fov: 70,
-      cam: new THREE.Vector3(0, 17, 15),
-      target: new THREE.Vector3(0, 4.5, 0),
+      fov: 55,
+      cam: new THREE.Vector3(0, 19.35, 14.6),
+      target: new THREE.Vector3(0, 1.9, 0),
       top: new THREE.Vector3(0, 19.5, 0.02),
       maxDistance: 36,
     }
