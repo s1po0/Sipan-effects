@@ -19,7 +19,7 @@ export function framing(aspect: number) {
     // entire carved block + kilim board in the middle.
     return {
       fov: 70,
-      cam: new THREE.Vector3(0, 14, 17),
+      cam: new THREE.Vector3(0, 17, 15),
       target: new THREE.Vector3(0, 4.5, 0),
       top: new THREE.Vector3(0, 19.5, 0.02),
       maxDistance: 36,
