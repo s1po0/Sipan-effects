@@ -1,29 +1,24 @@
 name: Build Android APK
 
-# Builds a debug-signed, installable APK with Capacitor and uploads it as a
-# workflow artifact. Debug signing suits sideload testing; a Play Store
-# release needs a proper upload keystore (see README).
-
+# Builds a debug-signed, installable APK of Sipan Effects (Capacitor/Android)
+# and uploads it as a workflow artifact you can download from the run page.
 on:
   workflow_dispatch:
   push:
-    branches:
-      - 'arena/**'
+    branches: ['arena/**', 'main']
     paths:
       - 'android/**'
       - 'capacitor.config.ts'
       - 'src/**'
-      - 'index.html'
       - 'public/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/build-apk.yml'
-
-permissions:
-  contents: read
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -34,20 +29,36 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
-      - name: Set up Android SDK 36
-        uses: android-actions/setup-android@v3
-        with:
-          log-accepted-android-sdk-license: false
-
-      - name: Install Android SDK packages
+      # GitHub's ubuntu images ship an Android SDK + cmdline-tools; install the
+      # API 36 platform/build-tools that Capacitor 8 (compileSdk 36) needs.
+      - name: Install Android SDK 36
+        shell: bash
         run: |
-          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "build-tools;35.0.0"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(command -v sdkmanager || true)"; fi
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found (tried $SDK_ROOT/cmdline-tools/latest/bin/sdkmanager and PATH)"
+            ls -la "$SDK_ROOT" 2>&1 | sed 's/^/::error::SDKDIR /'
+            exit 1
+          fi
+          echo "Using sdkmanager: $SDKMANAGER"
+          "$SDKMANAGER" --version || echo "::error::sdkmanager --version failed"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          if ! "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools" > /tmp/sdk-install.log 2>&1; then
+            tail -15 /tmp/sdk-install.log | sed 's/^/::error::sdkmanager: /'
+            exit 1
+          fi
+          echo "Installed SDK packages:"
+          ls "$SDK_ROOT/platforms" "$SDK_ROOT/build-tools"
 
       - name: Install dependencies
         run: npm ci
@@ -61,13 +72,15 @@ jobs:
       - name: Build debug APK
         working-directory: android
         run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          if ! ./gradlew assembleDebug --console=plain > /tmp/gradle.log 2>&1; then
+            tail -30 /tmp/gradle.log | sed 's/^/::error::gradle: /'
+            exit 1
+          fi
+          ls -lh app/build/outputs/apk/debug/
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: sipan-effects-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
           retention-days: 14
