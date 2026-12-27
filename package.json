@@ -1,7 +1,8 @@
 {
-  "name": "newroz-chess",
+  "name": "sipan-effects",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
+  "description": "سیپان ئیفێکتس — Kurdish video editing studio (web/PWA) fully controllable by AI agents over MCP",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
@@ -13,20 +14,14 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
-    "@react-three/drei": "^9.122.0",
-    "@react-three/fiber": "^8.17.10",
-    "@supabase/supabase-js": "^2.49.0",
-    "chess.js": "^1.4.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "stockfish": "^19.0.2",
-    "three": "^0.170.0",
+    "zod": "^3.25.0",
     "zustand": "^4.5.5"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
-    "@types/three": "^0.170.0",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",

@@ -1,11 +1,7 @@
 {
-  "name": "newroz-chess-mcp",
+  "name": "sipan-effects-mcp",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.3",
-    "chess.js": "^1.4.0",
-    "zod": "^4.6.7"
-  }
+  "description": "Dependency-free public MCP endpoint for Sipan Effects (imports the shared core from ../mcp-server/core.mjs)"
 }

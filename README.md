@@ -1,95 +1,156 @@
-# شەترەنجی نەورۆز · Newroz Chess
+# سیپان ئیفێکتس · Sipan Effects — ستۆدیۆی ڤیدیۆی کوردی + MCP
 
-A premium, mobile-first 3D chess game: **Kawa the Blacksmith vs. Zahhak**, on a carved stone board at a Zagros mountain summit. Built with Vite + React + TypeScript + Tailwind + Three.js / React Three Fiber, `chess.js` for all rules, Stockfish 19 lite single-threaded WASM in a Web Worker, Zustand, and Supabase Realtime.
+بەرنامەیەکی **تەواو نوێ** (لە جیاتی شەترەنجی نەورۆز): ستۆدیۆی دەستکاری ڤیدیۆی کوردی بە
+ڕووکاری Sorani RTL و UI/UXـی تەواو جیاواز، کە **AI agent دەتوانێت بە تەواوی کۆنترۆڵی بکات
+لە ڕێگەی MCP (Model Context Protocol)** ـەوە — پڕۆژە دروستکردن، زیادکردنی کلێپ، بڕین و
+دابەشکردن، دەق و ژێرنووسی کوردی، فلتەر، کاریگەری، گۆڕەپێ (transition)، دەنگ و مۆسیقا،
+پڕێسێت، پیشاندانی چوارچێوە و هەناردەکردن.
 
-## Run locally
+> بڕیاری پلاتفۆرم: وێب + PWA لە ئێستادا (خێرا، دەکرێتە بەرنامەی مۆبایل بە Capacitor لە
+> هەمان کۆددا — سەیری بەشی Android بکە).
+
+## کارپێکردن
 
 ```bash
 npm install
-npm run dev
+npm run dev     # ستۆدیۆ: http://0.0.0.0:5173
+npm run mcp     # MCP server (HTTP): http://0.0.0.0:8787/mcp — لە ترمیناڵێکی تر
 ```
 
-The dev server binds to `0.0.0.0:5173`. Production build: `npm run build`.
+- ستۆدیۆکە بە ڕێگای تیڕاز (proxy) بە ڕێگای ڕێڕەوی ناوخۆیی `/api/mcp` قسە لەگەڵ MCP دەکات،
+  بۆیە لە لایڤ-پریڤیودا کارێکی بێ گرفتەوە دەکات.
 
-## Phases implemented
+دوو ترمیناڵ پێویستە (dev + mcp) تاکو پانێڵی «MCP کۆنترۆڵی AI» لە ستۆدیۆدا کار بکات.
+بێ MCP ئۆفلاینیش ستۆدیۆکە بە تەواوی کاردەکات و پڕۆژەکە لە وێبگەڕەکەدا پاشەکەوت دەبێت.
 
-1. **Board, pieces, full rules** — procedural Lathe/Extrude pieces (one component per piece in `src/scene/pieces/`), carved stone board with a Kurdish kilim CanvasTexture border, full `chess.js` rules including castling (king + rook animated), en passant, promotion picker, undo, move history, captured pieces, and localStorage resume.
-2. **AI and UI** — lazy-loaded Stockfish lite single-threaded WASM worker (`public/engine/`), 4 difficulty levels, Sorani (Kurdish) RTL UI with Noto Sans Arabic, limited orbit camera, top-view toggle, auto-flip in local 2-player mode.
-3. **Living Sky, animations, sound** — custom GLSL sky dome + lighting + Zagros mountains + Newroz peak fires driven by engine evaluation normalized to White's perspective (`tanh(cp/620)`, mate scores mapped to ±1), smooth transitions with an off toggle, checkmate fire cascade / extinction, gliding pieces, knight arc leaps, capture ember shatter with skippable camera zoom, check king pulse, and 100% Web Audio API synthesized sounds.
-4. **Online play with Supabase Realtime** — `newroz_games` / `newroz_moves` tables with RLS (participants SELECT only), both tables in the `supabase_realtime` publication, and the `validate-move` Edge Function (`supabase/functions/validate-move/index.ts`) which authoritatively validates create/join/move/resign/state with `chess.js` using the service role.
+## چی لە ستۆدیۆکەدا هەیە؟
 
-## Supabase setup
+- **هێنانی میدیا + دراگ و درۆپ**: فایلی ڤیدیۆ/وێنە لە مۆبایلەکەتەوە؛ بۆ نموونەیش چەندین
+  دیمۆی کێشراوی زاگرۆس (بەیانی، غروب، شەوە ئەستێرەدار، ئاسمانی هەولێر) ئامادەن.
+- **هێڵی کاتی (Timeline)**: ڕاستکردنەوە، ترێم، خێرایی (0.25×–3×)، دەنگ، ڕووناکی، قەبارە و
+  شوێن، دابەشکردن لە کاتی پەخش، کۆپی، جووڵان و سڕینەوە.
+- **دەق و ژێرنووسی کوردی**: دەقی سەر ڤیدیۆ بە ئانیمەیشنی (پۆپ/سلاید/تێپەڕبوون)، ژێرنووسی
+  کوردی بە کات.
+- **فلتەر و کاریگەری و ڕەنگ**: ١٢ فلتەر (سینەمایی، غروبی نەورۆز، ڤینتاژ…)، ٦ پڕێسێتی
+  ئامادە، ٦ کاریگەری (ڤینیێت، دەنگۆک، درەوشانەوە، شریتی سینەما…)، ڕێکخستنی ڕەنگ.
+- **ڕەنگ و دەنگ**: قەبارەی ئاسۆیی 16:9 / ڕیڵز 9:16 / چوارگۆشە 1:1، مۆسیقا و بەرزی دەنگی.
+- **هەناردەکردن (Export)**: ڕێکخستنی ستۆدیۆکە خۆی ڤیدیۆی تەواو (بە دەق و فلتەر و ژێرنووسەوە)
+  دەردەهێنێت بۆ دابەزاندن (webm/mp4 بەپێی وێبگەڕ).
+- **JSON import/export** بۆ پڕۆژە — agent دەتوانێت پڕۆژەی ستۆدیۆ ببات و دەستکاری بکات.
 
-The migration lives in `supabase/migrations/0001_newroz.sql` and the Edge Function in `supabase/functions/validate-move/index.ts`.
-Client env vars (see `.env.example`):
+## MCP — کۆنترۆڵی تەواوی agent لەسەر ڤیدیۆکە
 
-```
-VITE_SUPABASE_URL=...
-VITE_SUPABASE_ANON_KEY=...           # publishable/anon key (public by design)
-VITE_SUPABASE_FUNCTION_URL=.../functions/v1/validate-move
-```
+سیروێری MCP (٤١ ئامراز) هەمان مۆدێلی پڕۆژەی ستۆدیۆکە بەڕێوە دەبات:
 
-Online games authenticate with anonymous sign-in when enabled, and otherwise fall back to an instant auto-confirmed guest account so two devices can play with no signup friction. Share the 6-character room code or the `?room=CODE` link.
+| گروپ | ئامرازەکان |
+|---|---|
+| بینین | `get_project` · `get_summary` · `list_catalog` · `render_preview` (وێنەی SVGی چوارچێوە) |
+| پڕۆژە | `create_project` · `reset_project` · `set_meta` · `import_project` · snapshots |
+| کلێپ | `add_clip` · `update_clip` · `split_clip` · `duplicate_clip` · `move_clip` · `remove_clip` |
+| دەق و ژێرنووس | `add_text`/`update_text`/`remove_text` · `add_caption`/`update_caption`/`remove_caption` |
+| ڕووخسار و دەنگ | `set_filter` · `set_adjustments` · `set_effect` · `set_transition` · `set_audio` · `apply_preset` |
+| جووڵە و نیشانە | `set_keyframe` · `remove_keyframe` · `list_keyframes` · `set_caption_style` · `set_track_visibility` · `add_marker`/`update_marker`/`remove_marker` |
+| دەرچوون و پاراستن | `export_manifest` (ffmpeg) · `validate_project` · `undo` · `redo` |
 
-## Performance
+Resources: ‏`sipan://project` · ‏`sipan://project/summary` · ‏`sipan://catalog` ·
+‏`sipan://preview/{time}` — Prompts: ‏`make-kurdish-video` · ‏`improve-video` · ‏`animate-with-keyframes` ·
+‏`add-kurdish-captions`.
 
-DPR capped at 2 (1.25 in low-quality mode), shared cached geometries/materials, instanced-friendly effects, lazy engine boot, and a low-quality toggle that disables shadows, antialiasing and capture camera zoom.
+## بیرۆکەکان لە OpenCut ـەوە هێنران
 
-## MCP server (public, credential-free)
+فیچرە گەورەکانی [OpenCut](https://github.com/opencut-app/opencut) (و کلاسیکی) بینیمان و
+بە شێوازی خۆمان بۆ Sipan Effects جێبەجێمان کرد — کۆدی خۆیان نەگواستراوەتەوە، بیرۆکەکانن:
 
-The Newroz Chess inspector is a read-only Model Context Protocol server that lets any MCP
-client (Claude, Cursor, ChatGPT, Claude Code, …) inspect the actual repository and view the
-**genuine** browser screenshots as MCP image blocks (no AI-generated mockups).
+- **Keyframe animations**: لەسەر ڕووناکی/قەبارە/شوێن/سووڕانەوەی کلێپ، بە هێڵی کیفریم لە
+  timelineـەکەدا و interpolationـی نەرمی (smoothstep) — لە preview، هەناردەکردن و
+  `render_preview`ـی MCPـدا هەر یەک.
+- **Masks**: هێلکەیی، ئەڵماس، سێگۆشە، دڵ، ئەستێرە بۆ کلێپەکان (و crop و rotation و flip و
+  fit و background-blur).
+- **Timelineی پیشەگەری**: ڕابکێشە و جووڵان (clip/text/caption)، snapping بە کەنار و کاتی
+  پەخش، زۆوم و «گونجان»، waveformـی ڕاستەقینە لە دەنگی فایلەکان، markers/bookmarks.
+- **Track visibility**: شاراندن/پیشاندانی ڤیدیۆ/دەق/ژێرنووس لە timeline و لە MCPـەوە.
+- **Direct manipulation**: دەقەکان و کلێپەکە ڕاستەوخۆ لەسەر سەحنەکە ڕابکێشە و بجووڵێنە.
+- **کتێبخانەی میدیا + قالبە دەق** ئامادەکان بە border و shadow.
+- **ستایلی ژێرنووس**: پلاک، کارائۆکە (وشە بەپێی کات ڕووناک دەبێت)، گەورە، مینیماڵ.
+- **Export settings**: قەبارەی دەرچوون (720p/1080p/سەرچاوە) و هەڵبژاردنی burn-inـی دەق/ژێرنووس.
+- **کورتبڕەکانی کیبۆرد**: Space، J/K/L (خێرایی دواوە/پێشەوە)، فریم بە فریم، M بۆ مارکەر،
+  Ctrl+Z/Y/S — بە مۆداڵی ڕێنماییشەوە.
+- **پڕۆژەکانم**: پاشەکەوتکردنی چەند پڕۆژەیەک لە ئامێرەکەدا.
 
-Public Streamable HTTP endpoint (no auth, CORS enabled):
+OpenCutـی نوێ خۆی MCP server و Editor APIـی لە پلاندایە — Sipan Effects ئەوە لە ئێستادا هەیە.
 
-```
-https://newroz-chess.vercel.app/api/mcp
-```
+### بەستنەوە بە Claude / Cursor / ChatGPT / هەر MCP clientـێک
 
-Add it as a remote MCP server in any client:
+**stdio (Claude Desktop / Claude Code)** — پاشەکەوتی فایل تەواو (state لە
+`mcp-server/state/project.json`):
 
 ```json
 {
   "mcpServers": {
-    "newroz-chess": {
-      "type": "http",
-      "url": "https://newroz-chess.vercel.app/api/mcp"
+    "sipan-effects": {
+      "command": "node",
+      "args": ["…/Sipan-effects/mcp-server/index.mjs", "--stdio"]
     }
   }
 }
 ```
 
-`GET /api/mcp` returns health JSON; `POST /api/mcp` handles Streamable HTTP JSON-RPC.
-The handler in `mcp-vercel/api/mcp.mjs` reads the pinned repository snapshot from jsDelivr.
+**HTTP لەخۆیەوە** (`npm run mcp`):
 
-Local development (`mcp-server/index.mjs`):
+```json
+{
+  "mcpServers": {
+    "sipan-effects": { "type": "http", "url": "http://localhost:8787/mcp" }
+  }
+}
+```
+
+**ئۆنلاین لەسەر Vercel** (فولدەری `mcp-vercel/` وەک دەستکەوتێکی جیا deploy بکە):
+‏`https://<your-mcp-domain>/api/mcp` — پاشەکەوتەکەی memoryـە لەسەر instance گەرم؛
+بۆ پڕۆژەی بەردەوام local server بەکاربهێنە.
+
+### ستۆدیۆ ⇄ MCP هاوکاتکردن
+
+لە ستۆدیۆکەدا دوگمەی **«MCP کۆنترۆڵی AI»** بکەوە:
+- «ئەیجێنت: ڤیدیۆی نەورۆز دروست بکە» — نموونەیەکی زیندوو: agent بە تەنها بە ئامرازەکانی MCP
+  ڤیدیۆیەکی کوردی دروست دەکات و لە ستۆدیۆدا بار دەبێت.
+- «لە MCP وەربگرە / بۆ MCP بنێرە» — دەستی هاوردە/هەناردەی پڕۆژە.
+- «هاوکاتکردنی زیندوو» — هەر گۆڕانکارییەکی agent (بەپێی revision) خۆکار دەچێتە ناو
+  ستۆدیۆکەوە.
+
+## پێکهاتە
+
+```
+src/
+  types.ts              مۆدێلی پڕۆژە (هاوبەش لەگەڵ MCP)
+  model/catalog.ts      فلتەر/کاریگەری/پڕێسێت/دیمۆ + normalize
+  scene/demoScene.ts    دیمۆی زاگرۆس (canvas زیندوو)
+  store/useStudioStore.ts  دۆخی ستۆدیۆ (Zustand) + پاشەکەوت
+  ui/                   TopBar · Preview · Timeline · Panels · McpPanel
+  mcp/client.ts         MCP client ـی وێب (ڕێڕەوی /api)
+mcp-server/
+  core.mjs              دڵی MCP: ٤١ ئامراز (پاک، بێ I/O)
+  index.mjs             transport: stdio + Streamable HTTP + پاشەکەوتی state
+mcp-vercel/api/mcp.mjs  endpoint ی ئۆنلاین (JSON-RPC بێ dependency)
+```
+
+## Android
+
+ئەم کۆدە وێب+PWAـیە و دەتوانرێت ببێتە ئەپی Android بە [Capacitor](https://capacitorjs.com):
 
 ```bash
-npm run mcp            # Streamable HTTP on 0.0.0.0:8787/mcp
-npm run mcp:stdio      # stdio transport for Claude Desktop
+npm i @capacitor/core @capacitor/android && npx cap add android
+npm run build && npx cap sync android   # پاشان لە Android Studio APK دروست بکە
 ```
 
-Claude Desktop / Claude Code stdio config (`mcp-server/claude-config.json`):
+## Build / typecheck
 
-```json
-{
-  "mcpServers": {
-    "newroz-chess": {
-      "command": "node",
-      "args": ["/home/user/Sipan-effects/mcp-server/index.mjs", "--stdio"]
-    }
-  }
-}
+```bash
+npm run build     # tsc + vite build
+npm run typecheck
+npm run mcp:stdio # تاقیکردنەوەی stdio لەگەڵ Claude Desktop
 ```
 
-## Custom 3D piece figurines
+## مۆڵەت
 
-All 12 Kawa (ivory stone + gold) and Zahhak (obsidian + glowing lava) GLB figurines are bundled in `public/models/` (`wk.glb` … `bp.glb`) and mapped by `public/models/manifest.json`. They are mesh-optimized (~3–5k triangles, ~50–70 KB each) while preserving the sculpted details, gold relief, torch flames and red lava emissive materials. If a model is missing or fails to load, the built-in procedural piece is used as a fallback.
-
-Drop `public/background.jpg` for an optional Zagros panorama behind the peaks (automatically tinted by the live evaluation).
-
-Tools: `repo_info`, `list_files`, `read_file`, `search_code`, `list_screenshots`,
-`get_screenshot` (returns real PNG image blocks), `git_info`, `get_spec`, `validate_pgn`.
-Resources: `newroz://repo`, `newroz://live-url`, `newroz://screenshots`, `screenshot://{name}`.
-Prompts: `diagnose-bugs`, `review-design`.
+AGPL-3.0-or-later (هەمان مۆڵەتی پڕۆژە بنەڕەتییەکە).
