@@ -1,78 +1,144 @@
-import { useEffect, useRef, useState } from 'react'
-import { unlockAudio } from './audio/sound'
-import { useEngine } from './hooks/useEngine'
-import { t } from './i18n/sorani'
-import { useOnline } from './online/useOnline'
-import { Extras } from './ui/Extras'
-import { Backdrop } from './ui/Backdrop'
-import { Scene } from './scene/Scene'
-import { useGameStore } from './store/useGameStore'
-import { ControlDock } from './ui/ControlDock'
-import { GameOverModal } from './ui/GameOverModal'
-import { HistoryDrawer } from './ui/HistoryDrawer'
-import { IconClose } from './ui/Icons'
-import { OnlinePanel } from './ui/OnlinePanel'
-import { PromotionPicker } from './ui/PromotionPicker'
-import { SettingsModal } from './ui/SettingsModal'
-import { HUD } from './ui/HUD'
+import { useEffect } from 'react'
+import { useStudioStore } from './store/useStudioStore'
+import { TopBar } from './ui/TopBar'
+import { Preview } from './ui/Preview'
+import { Timeline } from './ui/Timeline'
+import { Panels } from './ui/Panels'
+import { McpPanel } from './ui/McpPanel'
+import { ExportModal, ProjectsModal, ShortcutsModal } from './ui/Modals'
+import { IconCheck } from './ui/Icons'
 
 export default function App() {
-  useEngine()
-  const onlineApi = useOnline()
-  const setOnlineOpen = useGameStore((s) => s.setOnlineOpen)
-  const cameraCue = useGameStore((s) => s.cameraCue)
-  const dismissCameraCue = useGameStore((s) => s.dismissCameraCue)
-  const initRoom = useRef(false)
-  const [showHint, setShowHint] = useState(true)
+  const toast = useStudioStore((s) => s.toast)
+  const addMediaFiles = useStudioStore((s) => s.addMediaFiles)
+  const notify = useStudioStore((s) => s.notify)
 
+  // Drag & drop media anywhere in the studio.
   useEffect(() => {
-    const unlock = () => unlockAudio()
-    window.addEventListener('pointerdown', unlock, { once: true })
-    return () => window.removeEventListener('pointerdown', unlock)
-  }, [])
+    const prevent = (e: DragEvent) => e.preventDefault()
+    const drop = (e: DragEvent) => {
+      e.preventDefault()
+      if (e.dataTransfer?.files?.length) void addMediaFiles(e.dataTransfer.files)
+    }
+    window.addEventListener('dragover', prevent)
+    window.addEventListener('drop', drop)
+    return () => {
+      window.removeEventListener('dragover', prevent)
+      window.removeEventListener('drop', drop)
+    }
+  }, [addMediaFiles])
 
+  // Keyboard shortcuts (OpenCut-style): Space, J/K/L shuttle, frame step,
+  // markers, undo/redo, quick save, delete selection, zoom. Ignored while typing.
   useEffect(() => {
-    const timer = window.setTimeout(() => setShowHint(false), 6500)
-    return () => window.clearTimeout(timer)
-  }, [])
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null
+      const typing = !!el && ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)
+      if (typing) {
+        if (e.key === 'Escape') el?.blur()
+        return
+      }
+      const s = useStudioStore.getState()
+      const key = e.key
+      const mod = e.ctrlKey || e.metaKey
+      const lower = key.length === 1 ? key.toLowerCase() : key
 
-  // Open a shared ?room=CODE link directly on the guest device.
-  useEffect(() => {
-    if (initRoom.current) return
-    initRoom.current = true
-    const code = new URLSearchParams(window.location.search).get('room')
-    if (code && code.length >= 4) void onlineApi.joinRoom(code)
-  }, [onlineApi.joinRoom])
+      if (mod && lower === 'z') {
+        e.preventDefault()
+        if (e.shiftKey) s.redo(); else s.undo()
+        return
+      }
+      if (mod && lower === 'y') { e.preventDefault(); s.redo(); return }
+      if (mod && lower === 's') { e.preventDefault(); s.saveProjectSnapshot(); return }
+      if (key === 'Escape') {
+        s.setMcpOpen(false); s.setProjectsOpen(false); s.setShortcutsOpen(false); s.setExportOpen(false)
+        return
+      }
+      if (mod || e.altKey) return
+
+      const fps = Math.max(1, s.project.fps)
+      const frameStep = (dir: 1 | -1) => { s.setPlaying(false); s.setRate(1); s.setTime(s.time + dir / fps) }
+      switch (key) {
+        case 'Space': {
+          e.preventDefault()
+          if (s.playing) s.setPlaying(false)
+          else {
+            if (!s.project.clips.length) { notify('سەرەتا کلێپێک زیاد بکە'); return }
+            s.setRate(1); s.setPlaying(true)
+          }
+          return
+        }
+        case 'ArrowLeft':
+          e.preventDefault(); s.setPlaying(false); s.setRate(1)
+          s.setTime(s.time - (e.shiftKey ? 1 : 1 / fps)); return
+        case 'ArrowRight':
+          e.preventDefault(); s.setPlaying(false); s.setRate(1)
+          s.setTime(s.time + (e.shiftKey ? 1 : 1 / fps)); return
+        case 'Home': e.preventDefault(); s.setPlaying(false); s.setTime(0); return
+        case 'End': e.preventDefault(); s.setPlaying(false); s.setTime(Number.MAX_SAFE_INTEGER); return
+        case ',': frameStep(-1); return
+        case '.': frameStep(1); return
+        case '+': case '=': s.setZoomPps(s.zoomPps * 1.25); return
+        case '-': case '_': s.setZoomPps(s.zoomPps / 1.25); return
+        case 'Delete': case 'Backspace': {
+          e.preventDefault()
+          const p = s.project
+          if (s.panel === 'text' && s.selectedTextId && p.texts.some((t) => t.id === s.selectedTextId)) {
+            const id = s.selectedTextId
+            s.updateProject((draft) => { draft.texts = draft.texts.filter((t) => t.id !== id) }, 'دەقەکە سڕایەوە')
+            useStudioStore.setState({ selectedTextId: null })
+          } else if (s.panel === 'captions' && s.selectedCaptionId && p.captions.some((c) => c.id === s.selectedCaptionId)) {
+            const id = s.selectedCaptionId
+            s.updateProject((draft) => { draft.captions = draft.captions.filter((c) => c.id !== id) }, 'ژێرنووسەکە سڕایەوە')
+            useStudioStore.setState({ selectedCaptionId: null })
+          } else if (s.selectedClipId && p.clips.some((c) => c.id === s.selectedClipId)) {
+            const id = s.selectedClipId
+            s.updateProject((draft) => { draft.clips = draft.clips.filter((c) => c.id !== id) }, 'کلێپەکە سڕایەوە')
+            useStudioStore.setState({ selectedClipId: null, selectedKeyframeId: null })
+          }
+          return
+        }
+      }
+      if (lower === 'j') {
+        const nr = s.rate >= 0 ? -1 : Math.max(-2, s.rate - 1)
+        s.setRate(nr); s.setPlaying(true)
+      } else if (lower === 'k') {
+        s.setPlaying(false); s.setRate(1)
+      } else if (lower === 'l') {
+        const nr = s.rate <= 0 ? 1 : Math.min(2, s.rate + 1)
+        s.setRate(nr); s.setPlaying(true)
+      } else if (lower === 'm') {
+        s.updateProject((draft) => {
+          draft.markers.push({ id: `marker-${Date.now().toString(36)}`, time: Math.round(s.time * 10) / 10, label: `مارکەر ${draft.markers.length + 1}`, color: '#f5c542' })
+          draft.markers.sort((a, b) => a.time - b.time)
+        }, 'مارکەر زیادکرا ◆')
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [notify])
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#120c12]" dir="rtl">
-      <Scene />
-      <Backdrop />
-      <HUD />
-      <Extras />
-
-      {showHint && !cameraCue && (
-        <div className="pointer-events-none absolute inset-x-0 top-[max(9.2rem,calc(env(safe-area-inset-top)+8.7rem))] z-10 flex justify-center px-6 text-center text-[11px] text-amber-100/45">
-          {t.cameraHint}
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-ink" dir="rtl">
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-56 bg-[radial-gradient(ellipse_at_top,rgba(255,77,141,.16),transparent_65%)]" />
+      <TopBar />
+      <main className="relative z-10 flex min-h-0 flex-1 flex-col lg:flex-row">
+        <div className="flex min-h-0 min-w-0 flex-[1.25] flex-col lg:flex-1">
+          <Preview />
+          <Timeline />
+        </div>
+        <Panels />
+      </main>
+      <McpPanel />
+      <ProjectsModal />
+      <ShortcutsModal />
+      <ExportModal />
+      {toast && (
+        <div className="fixed bottom-5 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/15 bg-plum2/95 px-4 py-2.5 text-sm font-bold shadow-soft backdrop-blur">
+          <span className="grad-bg grid h-6 w-6 place-items-center rounded-full text-white"><IconCheck className="h-3.5 w-3.5" /></span>
+          {toast}
         </div>
       )}
-
-      {cameraCue && (
-        <button
-          onClick={dismissCameraCue}
-          className="glass-soft absolute left-1/2 top-28 z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold text-amber-200 active:scale-95"
-        >
-          <IconClose className="h-3.5 w-3.5" />
-          {t.skipCinematic}
-        </button>
-      )}
-
-      <ControlDock onOpenOnline={() => setOnlineOpen(true)} />
-      <PromotionPicker />
-      <SettingsModal />
-      <HistoryDrawer />
-      <OnlinePanel {...onlineApi} />
-      <GameOverModal />
     </div>
   )
 }

@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "newroz-chess": {
+    "sipan-effects": {
       "command": "node",
-      "args": ["/home/user/Sipan-effects/mcp-server/index.mjs", "--stdio"]
+      "args": ["/absolute/path/to/Sipan-effects/mcp-server/index.mjs", "--stdio"]
     }
   }
 }

@@ -1,0 +1,14 @@
+{
+  "name": "سیپان ئیفێکتس · Sipan Effects",
+  "short_name": "سیپان ئیفێکتس",
+  "description": "ستۆدیۆی دەستکاری ڤیدیۆی کوردی بە کۆنترۆڵی AI agent لە ڕێگەی MCP",
+  "lang": "ckb",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0714",
+  "theme_color": "#0b0714",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

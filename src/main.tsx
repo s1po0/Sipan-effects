@@ -1,11 +1,11 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
-import { useGameStore } from './store/useGameStore'
+import { useStudioStore } from './store/useStudioStore'
 import './index.css'
 
 if (import.meta.env.DEV) {
-  ;(window as unknown as { __newroz?: typeof useGameStore }).__newroz = useGameStore
+  ;(window as unknown as { __sipan?: typeof useStudioStore }).__sipan = useStudioStore
 }
 
 createRoot(document.getElementById('root')!).render(
