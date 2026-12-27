@@ -134,14 +134,38 @@ mcp-server/
 mcp-vercel/api/mcp.mjs  endpoint ی ئۆنلاین (JSON-RPC بێ dependency)
 ```
 
-## Android
+## Android (APK)
 
-ئەم کۆدە وێب+PWAـیە و دەتوانرێت ببێتە ئەپی Android بە [Capacitor](https://capacitorjs.com):
+پڕۆژەکە بە [Capacitor](https://capacitorjs.com) وەک ئەپی Android پێچراوەتەوە:
+
+- `capacitor.config.ts` — ‏appId: ‏`io.github.s1po0.sipaneffects`، ناو: «سیپان ئیفێکتس»
+- `android/` — پڕۆژەی Android ـی دروستکراو (compileSdk/target 36، کەمترین Android 7 / API 24)
+- `scripts/generate-android-icons.mjs` — دروستکردنی هەموو ئایکۆن و splashـەکان لە `public/icon.svg` بە sharp
+
+### دروستکردنی APK لە GitHub Actions (ئاسانترین ڕێگە)
+
+Workflowـی **Build Android APK** (`.github/workflows/build-apk.yml`) لەسەر GitHub
+Java 17 و Android SDK 36 دادەنێت، ئاپەکە دروست دەکات و APKـەکە وەک artifact
+بڵاودەکاتەوە:
+
+1. لە GitHub بچۆ **Actions → Build Android APK → Run workflow**
+2. پاش تەواوبوون، لە خوارەوەی ڕاپۆرتی runـەکەدا artifactـی
+   **`sipan-effects-debug-apk`** دابەزێنە — ناویدا هەیە `app-debug.apk`
+3. APKـەکە بگوازەرەوە بۆ مۆبایلەکەت و بیکە (sideload)
+
+ئەمە **debug-signed**ـە بۆ تاقیکردنەوە (installable سەر مۆبایل). بۆ Play Store
+پێویستت بە upload keystoreـی تایبەتە و `./gradlew bundleRelease` / `assembleRelease`
+بە signing config ـەوە — لە ئێستادا بۆ کارپێکردنی ڕاستەقینە debug کافییە.
+
+### دروستکردنی لەسەر کۆمپیوتەری خۆت
 
 ```bash
-npm i @capacitor/core @capacitor/android && npx cap add android
-npm run build && npx cap sync android   # پاشان لە Android Studio APK دروست بکە
+npm install
+npm run build && npx cap sync android
+cd android && ./gradlew assembleDebug   # -> app/build/outputs/apk/debug/app-debug.apk
 ```
+
+دوای هەر گۆڕانکاری لە `src/` ـدا: `npm run build && npx cap sync android` دووبارە بکە.
 
 ## Build / typecheck
 
