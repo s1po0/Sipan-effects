@@ -26,7 +26,6 @@ export function ProjectsModal() {
   const loadSavedProject = useStudioStore((s) => s.loadSavedProject)
   const deleteSavedProject = useStudioStore((s) => s.deleteSavedProject)
   const newBlankProject = useStudioStore((s) => s.newBlankProject)
-  const resetDemo = useStudioStore((s) => s.resetDemo)
   const [name, setName] = useState('')
   if (!open) return null
 
@@ -38,12 +37,9 @@ export function ProjectsModal() {
         <button onClick={() => setOpen(false)} className="btn-icon" title="داخستن"><IconClose className="h-4 w-4" /></button>
       </header>
 
-      <div className="mb-3 grid grid-cols-2 gap-2">
+      <div className="mb-3">
         <button onClick={() => { newBlankProject(); setOpen(false) }} className="grad-bg flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-bold text-white active:scale-95">
           <IconPlus className="h-4 w-4" /> پڕۆژەی نوێی بەتاڵ
-        </button>
-        <button onClick={() => { resetDemo(); setOpen(false) }} className="rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm font-bold active:scale-95">
-          دیمۆی زاگرۆس
         </button>
       </div>
 
