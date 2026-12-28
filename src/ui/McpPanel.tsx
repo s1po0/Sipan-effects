@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { normalizeProject } from '../model/catalog'
 import { mcpCallTool, mcpHealth, type McpHealth } from '../mcp/client'
 import { useStudioStore } from '../store/useStudioStore'
-import { IconBot, IconClose, IconDownload, IconExport, IconMcp, IconReset, IconSparkles } from './Icons'
+import { IconBot, IconClose, IconDownload, IconExport, IconMcp, IconReset } from './Icons'
 
 const TOOLS_KU: [string, string][] = [
   ['get_project', 'بینینی پڕۆژەی تەواو'],
@@ -139,43 +139,6 @@ export function McpPanel() {
     } finally { setBusy(false) }
   }
 
-  /** Demo agent script: a full Kurdish short built purely through MCP tools. */
-  const runAgentDemo = async () => {
-    if (!window.confirm('ئەگێنت ڤیدیۆی نەورۆز دروست دەکات و پڕۆژەی ئێستات دەگۆڕێت — دڵنیایت؟ (پێشتر «بۆ MCP بنێرە»ە بکە بۆ پاراستنی کارەکەت)')) return
-    setBusy(true)
-    setLog([])
-    const step = async (label: string, name: string, args: Record<string, unknown> = {}) => {
-      const r = await mcpCallTool(name, args)
-      addLog(`${label} → ${name} ✓ rev ${String(r.revision ?? '—')}`)
-      return r
-    }
-    try {
-      await step('دروستکردنی پڕۆژە', 'create_project', { name: 'ڤیدیۆی نەورۆزی — لەلایەن AI', width: 1280, height: 720, fps: 30 })
-      const firstClipRes = await step('کلێپی بەیانی', 'add_clip', { name: 'بەیانی زاگرۆس', kind: 'demo', scene: 'zagros-dawn', duration: 5, transition: 'fade' })
-      const firstClipId = (firstClipRes.clip as { id?: string } | undefined)?.id
-      await step('کلێپی غروب', 'add_clip', { name: 'غروبی زاگرۆس', kind: 'demo', scene: 'zagros-sunset', duration: 4, transition: 'zoom' })
-      const t = await step('ناونیشانی کوردی', 'add_text', { content: 'جەژنی نەورۆز پیرۆز بێت', start: 0.5, duration: 8, x: 50, y: 30, fontSize: 84, color: '#ffffff', animation: 'pop', fontWeight: 900 })
-      void t
-      await step('دەقی ژێرەوە', 'add_text', { content: 'لەگەڵ سیپان ئیفێکتس و AI agent', start: 5.2, duration: 3.4, x: 50, y: 66, fontSize: 44, color: '#ffe9b8', background: 'rgba(30,10,20,0.45)', animation: 'slide' })
-      await step('ژێرنووس ١', 'add_caption', { text: 'بەیانییەکی گەش لە چیاکانی کوردستان', start: 0.5, end: 4.6 })
-      await step('ژێرنووس ٢', 'add_caption', { text: 'غروبێکی پر ئاڵتوونی و گەرمی', start: 5.2, end: 8.8 })
-      await step('فلتەری غروبی نەورۆز', 'set_filter', { filterId: 'sunset-newroz', intensity: 0.85 })
-      await step('ڤینیێت و دەنگۆک', 'set_effect', { effectId: 'vignette', enabled: true, intensity: 0.55 })
-      await step('مۆسیقای نەورۆزی', 'set_audio', { music: 'ناسازی نەورۆزی', volume: 0.7 })
-      if (firstClipId) {
-        await step('کیفریمی دەستپێکی زۆوم', 'set_keyframe', { clipId: firstClipId, time: 0.2, scale: 1, opacity: 1 })
-        await step('کیفریمی کۆتایی زۆوم', 'set_keyframe', { clipId: firstClipId, time: 4.8, scale: 1.22, opacity: 1 })
-      }
-      await step('ستایلی کارائۆکە', 'set_caption_style', { style: 'karaoke' })
-      await step('مارکەر لە کاتی غروب', 'add_marker', { time: 5, label: 'غروب' })
-      await step('پشکنین', 'validate_project', {})
-      await pullFromMcp(true)
-      addLog('✅ ئەیجێنت ڤیدیۆکەی تەواو کرد — ئێستا لە ستۆدیۆدا پەخشی بکە!')
-      notify('AI agent ڤیدیۆی نەورۆزی دروستکرد 🎬')
-    } catch (e) {
-      addLog(`هەڵە: ${e instanceof Error ? e.message : String(e)}`)
-    } finally { setBusy(false) }
-  }
 
   if (!open) return null
   const endpoint = health?.mode === 'embedded'
@@ -219,9 +182,10 @@ export function McpPanel() {
           </section>
 
           <section className="space-y-2">
-            <button onClick={() => void runAgentDemo()} disabled={busy || status !== 'online'} className="grad-bg flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-black text-white shadow-glow transition active:scale-[.98] disabled:opacity-40">
-              <IconSparkles className="h-5 w-5" /> ئەیجێنت: ڤیدیۆی نەورۆز دروست بکە (MCP)
-            </button>
+            <p className="rounded-xl border border-white/10 bg-white/[.04] px-3 py-2.5 text-[11px] leading-relaxed text-white/60">
+              <span className="font-extrabold text-white/85">MCP لەسەر پڕۆژەی خۆت کاردەکات:</span>{' '}
+              ١) «بۆ MCP بنێرە» — پڕۆژەکەت دەچێتە ناو MCP. ٢) AI agent دەستکاری دەکات. ٣) «لە MCP وەربگرە» یان هاوکاتکردنی زیندوو چالاک بکە بۆ ئەوەی گۆڕانکارییەکان بێنە ناو ستۆدیۆ.
+            </p>
             <div className="grid grid-cols-2 gap-2">
               <button onClick={() => void pullFromMcp()} disabled={busy || status !== 'online'} className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-2 py-2.5 text-xs font-bold active:scale-95 disabled:opacity-40">
                 <IconDownload className="h-4 w-4" /> لە MCP وەربگرە
