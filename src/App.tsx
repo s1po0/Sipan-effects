@@ -5,6 +5,7 @@ import { Preview } from './ui/Preview'
 import { Timeline } from './ui/Timeline'
 import { Panels } from './ui/Panels'
 import { MobileEditor } from './ui/MobileEditor'
+import { MobileHome } from './ui/MobileHome'
 import { McpPanel } from './ui/McpPanel'
 import { ExportModal, ProjectsModal, ShortcutsModal } from './ui/Modals'
 import { IconCheck } from './ui/Icons'
@@ -19,6 +20,7 @@ export default function App() {
   const [isDesktop, setIsDesktop] = useState<boolean>(
     () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches,
   )
+  const [mobileScreen, setMobileScreen] = useState<'home' | 'editor'>('home')
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)')
     const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches)
@@ -151,7 +153,11 @@ export default function App() {
         </>
       ) : (
         <main className="relative z-10 flex min-h-0 flex-1 flex-col">
-          <MobileEditor />
+          {mobileScreen === 'home' ? (
+            <MobileHome onEnterEditor={() => setMobileScreen('editor')} />
+          ) : (
+            <MobileEditor onHome={() => setMobileScreen('home')} />
+          )}
         </main>
       )}
       {toast && (

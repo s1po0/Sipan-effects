@@ -1,7 +1,16 @@
-/** Minimal MCP Streamable-HTTP client for the Sipan Effects studio.
- *  All calls use RELATIVE urls (/api/mcp) — Vite proxies them server-side
- *  to the local MCP server (npm run mcp), so this also works behind the
- *  live-preview host. The browser never talks to localhost directly. */
+/** Minimal MCP client for the Sipan Effects studio.
+ *
+ * Two transports, remote first:
+ *  1. Remote Streamable-HTTP `/api/mcp` (Vercel deployment or the local
+ *     `npm run mcp` server behind the Vite proxy) — external AI agents
+ *     (Claude/Cursor/…) drive the project over the network.
+ *  2. Embedded engine: the same pure-JS core (mcp-server/core.mjs) imported
+ *     into the bundle and run in-process. This is what makes MCP WORK
+ *     inside the Android APK, where no server can listen — the panel's
+ *     demo / push / pull / live-sync all function on-device.
+ */
+
+import { callTool, createSession, TOOLS, type McpSession } from '../../mcp-server/core.mjs'
 
 export interface McpHealth {
   status: string
@@ -9,20 +18,57 @@ export interface McpHealth {
   revision?: number
   tools?: string[]
   project_name?: string
+  /** Which transport answered: remote HTTP server or the on-device engine. */
+  mode?: 'remote' | 'embedded'
   [k: string]: unknown
 }
 
 let rpcId = 0
+let mode: 'remote' | 'embedded' | null = null
+let embeddedSession: McpSession | null = null
+
+const TIMEOUT_MS = 3000
+
+async function fetchTimeout(url: string, init: RequestInit = {}): Promise<Response> {
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), TIMEOUT_MS)
+  try {
+    return await fetch(url, { ...init, signal: controller.signal })
+  } finally {
+    window.clearTimeout(timer)
+  }
+}
+
+function embedded(): McpSession {
+  if (!embeddedSession) embeddedSession = createSession()
+  mode = 'embedded'
+  return embeddedSession
+}
 
 export async function mcpHealth(): Promise<McpHealth> {
-  const r = await fetch('/api/health', { headers: { Accept: 'application/json' } })
-  if (!r.ok) throw new Error(`HTTP ${r.status}`)
-  return (await r.json()) as McpHealth
+  try {
+    const r = await fetchTimeout('/api/health', { headers: { Accept: 'application/json' } })
+    if (!r.ok) throw new Error(`HTTP ${r.status}`)
+    const h = (await r.json()) as McpHealth
+    if (!h || typeof h !== 'object' || (!h.server && !h.status)) throw new Error('bad health response')
+    mode = 'remote'
+    return { ...h, mode: 'remote' }
+  } catch {
+    const s = embedded()
+    return {
+      status: 'ok',
+      server: 'sipan-effects-embedded',
+      mode: 'embedded',
+      revision: typeof s.project?.revision === 'number' ? s.project.revision : 0,
+      project_name: typeof s.project?.name === 'string' ? s.project.name : '',
+      tools: TOOLS.map((t) => t.name),
+    }
+  }
 }
 
 async function rpc(method: string, params: Record<string, unknown> = {}): Promise<any> {
   const id = ++rpcId
-  const r = await fetch('/api/mcp', {
+  const r = await fetchTimeout('/api/mcp', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
     body: JSON.stringify({ jsonrpc: '2.0', id, method, params }),
@@ -34,11 +80,17 @@ async function rpc(method: string, params: Record<string, unknown> = {}): Promis
 }
 
 export async function mcpInitialize(): Promise<void> {
-  await rpc('initialize', {
-    protocolVersion: '2025-06-18',
-    capabilities: {},
-    clientInfo: { name: 'sipan-effects-studio', version: '2.0.0' },
-  })
+  if (mode === 'embedded') return
+  try {
+    await rpc('initialize', {
+      protocolVersion: '2025-06-18',
+      capabilities: {},
+      clientInfo: { name: 'sipan-effects-studio', version: '2.0.0' },
+    })
+    mode = 'remote'
+  } catch {
+    embedded()
+  }
 }
 
 export interface ToolResultData {
@@ -46,12 +98,22 @@ export interface ToolResultData {
 }
 
 export async function mcpCallTool(name: string, args: Record<string, unknown> = {}): Promise<ToolResultData> {
-  const result = await rpc('tools/call', { name, arguments: args })
-  const blocks: any[] = result?.content || []
-  const textBlock = blocks.find((b) => b.type === 'text')
-  if (result?.isError) throw new Error(textBlock?.text || 'MCP tool error')
-  if (textBlock?.text) {
-    try { return JSON.parse(textBlock.text) as ToolResultData } catch { return { text: textBlock.text } }
+  if (mode === null) await mcpHealth().catch(() => undefined)
+  if (mode === 'embedded') {
+    return callTool(embedded(), name, args) as ToolResultData
   }
-  return { blocks }
+  try {
+    const result = await rpc('tools/call', { name, arguments: args })
+    const blocks: any[] = result?.content || []
+    const textBlock = blocks.find((b) => b.type === 'text')
+    if (result?.isError) throw new Error(textBlock?.text || 'MCP tool error')
+    if (textBlock?.text) {
+      try { return JSON.parse(textBlock.text) as ToolResultData } catch { return { text: textBlock.text } }
+    }
+    return { blocks }
+  } catch {
+    // Remote went away mid-session — fall back to the on-device engine so
+    // the panel keeps working instead of dead-ending on network errors.
+    return callTool(embedded(), name, args) as ToolResultData
+  }
 }

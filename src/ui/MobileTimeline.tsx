@@ -268,20 +268,20 @@ export function MobileTimeline() {
         <span className="text-[11px] font-extrabold text-white/80">هێڵی کاتی</span>
         <span className="font-mono text-[10px] tabular-nums text-white/45" dir="ltr">{fmt(time)} / {fmt(duration)}</span>
         <div className="flex-1" />
-        <button onClick={() => setSnapEnabled(!snapEnabled)} className={`grid h-9 w-9 place-items-center rounded-full transition active:scale-90 ${snapEnabled ? 'bg-neon/20 text-neon' : 'text-white/60'}`} title="چەسپاندن">
-          <IconMagnet className="h-[18px] w-[18px]" />
+        <button onClick={() => setSnapEnabled(!snapEnabled)} className={`grid h-8 w-8 place-items-center rounded-full transition active:scale-90 ${snapEnabled ? 'bg-neon/20 text-neon' : 'text-white/60'}`} title="چەسپاندن">
+          <IconMagnet className="h-4 w-4" />
         </button>
-        <button onClick={fitZoom} className="grid h-9 w-9 place-items-center rounded-full text-white/70 transition active:bg-white/10 active:scale-90" title="گونجاندنی زۆوم بە شاشە">
-          <IconFit className="h-[18px] w-[18px]" />
+        <button onClick={fitZoom} className="grid h-8 w-8 place-items-center rounded-full text-white/70 transition active:bg-white/10 active:scale-90" title="گونجاندنی زۆوم بە شاشە">
+          <IconFit className="h-4 w-4" />
         </button>
         <button
           onClick={() => updateProject((p) => {
             p.markers.push({ id: uid('marker'), time: Math.round(time * 10) / 10, label: `مارکەر ${p.markers.length + 1}`, color: '#f5c542' })
             p.markers.sort((a, b) => a.time - b.time)
           }, 'مارکەر زیادکرا')}
-          className="grid h-9 w-9 place-items-center rounded-full text-white/70 transition active:bg-white/10 active:scale-90" title="زیادکردنی مارکەر"
+          className="grid h-8 w-8 place-items-center rounded-full text-white/70 transition active:bg-white/10 active:scale-90" title="زیادکردنی مارکەر"
         >
-          <IconFlag className="h-[18px] w-[18px] text-amber-300" />
+          <IconFlag className="h-4 w-4 text-amber-300" />
         </button>
       </div>
 
@@ -294,10 +294,10 @@ export function MobileTimeline() {
         onPointerUp={trackUp}
         onPointerCancel={trackUp}
       >
-        <div className="relative" style={{ width: innerW, height: 136 }}>
+        <div className="relative" style={{ width: innerW, height: 120 }}>
           {/* ruler (drag to scrub) + markers */}
           <div
-            className="absolute inset-x-0 top-0 h-[20px] cursor-ew-resize touch-none border-b border-white/10"
+            className="absolute inset-x-0 top-0 h-[18px] cursor-ew-resize touch-none border-b border-white/10"
             onPointerDown={(e) => { e.stopPropagation(); (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); scrubRef.current = true; seekFromEvent(e) }}
             onPointerMove={(e) => { if (scrubRef.current) seekFromEvent(e) }}
             onPointerUp={() => { scrubRef.current = false }}
@@ -320,7 +320,7 @@ export function MobileTimeline() {
           </div>
 
           {/* clips lane (filmstrip) */}
-          <div className={`absolute inset-x-0 top-[20px] h-[44px] ${project.tracks.video ? '' : 'opacity-35'}`}>
+          <div className={`absolute inset-x-0 top-[18px] h-[40px] ${project.tracks.video ? '' : 'opacity-35'}`}>
             {project.clips.map((c) => {
               const sel = c.id === selectedClipId
               const bg = c.kind === 'demo' ? SCENE_GRAD[c.scene] : 'linear-gradient(135deg,#7c3aed,#db2777)'
@@ -332,7 +332,7 @@ export function MobileTimeline() {
                   onPointerMove={itemMove}
                   onPointerUp={itemUp}
                   onPointerCancel={itemUp}
-                  className={`absolute top-[2px] flex h-[40px] cursor-grab touch-none flex-col justify-between overflow-hidden rounded-xl px-1.5 pb-1 pt-1 text-white shadow active:cursor-grabbing ${sel ? 'ring-2 ring-white' : 'ring-1 ring-black/30'}`}
+                  className={`absolute top-[2px] flex h-[36px] cursor-grab touch-none flex-col justify-between overflow-hidden rounded-xl px-1.5 pb-1 pt-1 text-white shadow active:cursor-grabbing ${sel ? 'ring-2 ring-white' : 'ring-1 ring-black/30'}`}
                   style={{ left: c.start * pps, width: Math.max(30, c.duration * pps), background: bg }}
                   title={`${c.name} — ${c.duration.toFixed(1)}s · بۆ جووڵان ڕابکێشە`}
                 >
@@ -376,7 +376,7 @@ export function MobileTimeline() {
 
           {/* keyframes lane */}
           <div
-            className="absolute inset-x-0 top-[64px] h-[18px] cursor-copy"
+            className="absolute inset-x-0 top-[58px] h-[16px] cursor-copy"
             title="کلیک لەم هێڵەدا = زیادکردنی کیفریم لە کاتی پەخش بۆ کلێپی هەڵبژێردراو"
             onPointerDown={(e) => { e.stopPropagation(); addKeyframeAt(e.clientX) }}
           >
@@ -395,7 +395,7 @@ export function MobileTimeline() {
           </div>
 
           {/* texts lane */}
-          <div className={`absolute inset-x-0 top-[82px] h-[30px] ${project.tracks.texts ? '' : 'opacity-35'}`}>
+          <div className={`absolute inset-x-0 top-[74px] h-[26px] ${project.tracks.texts ? '' : 'opacity-35'}`}>
             {project.texts.map((t: TextOverlay) => (
               <div
                 key={t.id}
@@ -403,7 +403,7 @@ export function MobileTimeline() {
                 onPointerMove={itemMove}
                 onPointerUp={itemUp}
                 onPointerCancel={itemUp}
-                className={`absolute top-[3px] flex h-[24px] cursor-grab touch-none items-center overflow-hidden rounded-lg bg-violet-500/85 px-1.5 text-[10px] font-bold text-white active:cursor-grabbing ${t.id === selectedTextId ? 'ring-2 ring-white' : ''}`}
+                className={`absolute top-[3px] flex h-[22px] cursor-grab touch-none items-center overflow-hidden rounded-lg bg-violet-500/85 px-1.5 text-[10px] font-bold text-white active:cursor-grabbing ${t.id === selectedTextId ? 'ring-2 ring-white' : ''}`}
                 style={{ left: t.start * pps, width: Math.max(20, t.duration * pps) }}
                 title={`${t.content} — بۆ جووڵان ڕابکێشە`}
               >
@@ -413,7 +413,7 @@ export function MobileTimeline() {
           </div>
 
           {/* captions lane */}
-          <div className={`absolute inset-x-0 top-[112px] h-[24px] ${project.tracks.captions ? '' : 'opacity-35'}`}>
+          <div className={`absolute inset-x-0 top-[100px] h-[20px] ${project.tracks.captions ? '' : 'opacity-35'}`}>
             {project.captions.map((c: Caption) => (
               <div
                 key={c.id}

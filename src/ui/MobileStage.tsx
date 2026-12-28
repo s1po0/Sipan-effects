@@ -182,7 +182,7 @@ export function MobileStage() {
 
   return (
     <section className="relative flex min-h-0 flex-1 flex-col">
-      <div ref={outerRef} className="stage-box relative flex min-h-[180px] flex-1 items-center justify-center overflow-hidden p-2">
+      <div ref={outerRef} className="stage-box relative flex min-h-[180px] flex-1 items-center justify-center overflow-hidden p-1.5">
         <div
           className="relative overflow-hidden rounded-[20px] bg-black shadow-soft ring-1 ring-white/10"
           style={{ width: box.w, height: box.h }}
@@ -359,10 +359,10 @@ export function MobileStage() {
             <button
               onClick={togglePlay}
               onPointerDown={(e) => e.stopPropagation()}
-              className="grad-bg absolute left-1/2 top-1/2 z-20 grid h-[72px] w-[72px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-white shadow-glow transition active:scale-90"
+              className="grad-bg absolute left-1/2 top-1/2 z-20 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-white shadow-glow transition active:scale-90"
               title="پەخشکردن"
             >
-              <span className="-mr-1"><IconPlay className="h-8 w-8" /></span>
+              <span className="-mr-1"><IconPlay className="h-7 w-7" /></span>
             </button>
           )}
 
@@ -378,7 +378,7 @@ export function MobileStage() {
           <div className="absolute right-2 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-2">
             <button
               onClick={() => { const el = outerRef.current; if (el?.requestFullscreen) void el.requestFullscreen().catch(() => undefined) }}
-              className="glass grid h-10 w-10 place-items-center rounded-full text-white/85 transition active:scale-90"
+              className="glass grid h-9 w-9 place-items-center rounded-full text-white/85 transition active:scale-90"
               title="پڕ شاشە"
             >
               <IconFullscreen className="h-5 w-5" />
@@ -390,7 +390,7 @@ export function MobileStage() {
                 const [w, h] = modes[(cur + 1) % modes.length]
                 p.width = w; p.height = h
               }, 'ڕەهەند گۆڕدرا')}
-              className="glass grid h-10 w-10 place-items-center rounded-full text-white/85 transition active:scale-90"
+              className="glass grid h-9 w-9 place-items-center rounded-full text-white/85 transition active:scale-90"
               title="گۆڕینی ڕەهەند (16:9 · 9:16 · 1:1)"
             >
               <IconFit className="h-5 w-5" />
@@ -399,14 +399,14 @@ export function MobileStage() {
               <>
                 <button
                   onClick={() => updateProject((p) => { const c = p.clips.find((x) => x.id === clip.id); if (c) c.flipX = !c.flipX }, 'وەگەڕانی ئاسۆیی کلێپ')}
-                  className={`glass grid h-10 w-10 place-items-center rounded-full transition active:scale-90 ${clip.flipX ? 'text-neon' : 'text-white/85'}`}
+                  className={`glass grid h-9 w-9 place-items-center rounded-full transition active:scale-90 ${clip.flipX ? 'text-neon' : 'text-white/85'}`}
                   title="هەڵگەڕاندنەوەی ئاسۆیی"
                 >
                   <IconFlip className="h-5 w-5" />
                 </button>
                 <button
                   onClick={() => updateProject((p) => { const c = p.clips.find((x) => x.id === clip.id); if (c) c.rotation = (((c.rotation + 90) % 360) + 360) % 360 }, 'سووڕاندنەوەی ٩٠ پلە')}
-                  className={`glass grid h-10 w-10 place-items-center rounded-full transition active:scale-90 ${clip.rotation % 360 !== 0 ? 'text-neon' : 'text-white/85'}`}
+                  className={`glass grid h-9 w-9 place-items-center rounded-full transition active:scale-90 ${clip.rotation % 360 !== 0 ? 'text-neon' : 'text-white/85'}`}
                   title="سووڕاندنەوە ٩٠ پلە"
                 >
                   <IconRotate className="h-5 w-5" />

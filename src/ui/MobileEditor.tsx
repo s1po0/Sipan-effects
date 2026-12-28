@@ -4,7 +4,7 @@ import { MobileTimeline } from './MobileTimeline'
 import { McpPanel } from './McpPanel'
 import { ExportModal, ProjectsModal } from './Modals'
 import { useStudioStore, type PanelTab } from '../store/useStudioStore'
-import { IconBot, IconCaption, IconCopy, IconDownload, IconFilm, IconFolder, IconGauge, IconImage, IconMusic, IconPalette, IconPlus, IconScissors, IconSliders, IconSparkles, IconText, IconTrash } from './Icons'
+import { IconBot, IconCaption, IconCopy, IconDownload, IconFilm, IconFolder, IconGauge, IconHome, IconImage, IconMusic, IconPalette, IconPlus, IconScissors, IconSliders, IconSparkles, IconText, IconTrash } from './Icons'
 
 // Bottom dock tabs (CapCut-style): icon + Kurdish label, mapped to the real panel tabs.
 const TABS: { id: PanelTab; label: string; icon: typeof IconImage }[] = [
@@ -29,7 +29,7 @@ const DEMO_CYCLE = [
  * slim top bar, big video stage, timeline, bottom-sheet panels,
  * and a CapCut-style bottom tab dock. Only shown below `lg`.
  */
-export function MobileEditor() {
+export function MobileEditor({ onHome }: { onHome?: () => void }) {
   const sheetOpen = useStudioStore((s) => s.sheetOpen)
   const setSheetOpen = useStudioStore((s) => s.setSheetOpen)
   const tab = useStudioStore((s) => s.panel)
@@ -58,37 +58,46 @@ export function MobileEditor() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* top bar */}
-      <header className="flex items-center gap-1.5 px-2.5 pb-1 pt-2">
+      <header className="flex items-center gap-1.5 px-2 pb-1 pt-1.5">
+        {onHome && (
+          <button
+            onClick={onHome}
+            className="grid h-9 w-9 place-items-center rounded-full text-white/85 transition active:bg-white/10 active:scale-90"
+            title="پڕۆژەکان"
+          >
+            <IconHome className="h-[18px] w-[18px]" />
+          </button>
+        )}
         <button
           onClick={() => setProjectsOpen(true)}
-          className="grid h-10 w-10 place-items-center rounded-full text-white/85 transition active:bg-white/10 active:scale-90"
+          className="grid h-9 w-9 place-items-center rounded-full text-white/85 transition active:bg-white/10 active:scale-90"
           title="پڕۆژەکانت"
         >
-          <IconFolder className="h-5 w-5" />
+          <IconFolder className="h-[18px] w-[18px]" />
         </button>
         <button
           onClick={() => setExportOpen(true)}
-          className="grid h-10 w-10 place-items-center rounded-full text-white/85 transition active:bg-white/10 active:scale-90"
+          className="grid h-9 w-9 place-items-center rounded-full text-white/85 transition active:bg-white/10 active:scale-90"
           title="هەناردەکردن"
         >
-          <IconDownload className="h-5 w-5" />
+          <IconDownload className="h-[18px] w-[18px]" />
         </button>
         <div className="flex-1 text-center">
-          <h1 className="grad-text text-balance text-[17px] font-black leading-tight">سیپان ئیفێکتس</h1>
+          <h1 className="grad-text text-balance text-[15px] font-black leading-tight">سیپان ئیفێکتس</h1>
         </div>
         <button
           onClick={() => setMcpOpen(true)}
-          className="grid h-10 w-10 place-items-center rounded-full text-white/85 transition active:bg-white/10 active:scale-90"
+          className="grid h-9 w-9 place-items-center rounded-full text-white/85 transition active:bg-white/10 active:scale-90"
           title="AI Agent (MCP)"
         >
-          <IconBot className="h-5 w-5" />
+          <IconBot className="h-[18px] w-[18px]" />
         </button>
         <button
           onClick={addDemo}
-          className="grad-bg grid h-10 w-10 place-items-center rounded-full text-white shadow-glow transition active:scale-90"
+          className="grad-bg grid h-9 w-9 place-items-center rounded-full text-white shadow-glow transition active:scale-90"
           title="زیادکردنی دیمۆ"
         >
-          <IconPlus className="h-5 w-5" />
+          <IconPlus className="h-[18px] w-[18px]" />
         </button>
       </header>
 
@@ -109,7 +118,7 @@ export function MobileEditor() {
             onClick={() => setSheetOpen(false)}
             className="sheet-dim absolute inset-0 bg-black/60 backdrop-blur-[2px]"
           />
-          <div className="anim-sheet relative flex h-[52dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-[26px] border-t border-white/15 bg-ink/95 shadow-soft backdrop-blur-xl">
+          <div className="anim-sheet relative flex h-[48dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-[26px] border-t border-white/15 bg-ink/95 shadow-soft backdrop-blur-xl">
             <div className="flex shrink-0 flex-col items-center gap-1 pb-1 pt-2">
               <span className="h-1.5 w-10 rounded-full bg-white/25" />
               <span className="text-xs font-extrabold text-white/80">{PANEL_TITLES[tab]}</span>
@@ -130,9 +139,9 @@ export function MobileEditor() {
               <button
                 key={id}
                 onClick={() => (active ? setSheetOpen(false) : openTab(id))}
-                className={`flex min-w-[52px] flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 text-[10px] font-bold transition active:scale-95 ${active ? 'bg-white/10 text-neon' : 'text-white/60'}`}
+                className={`flex min-w-[48px] flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-1 text-[10px] font-bold transition active:scale-95 ${active ? 'bg-white/10 text-neon' : 'text-white/60'}`}
               >
-                <Icon className="h-[22px] w-[22px]" />
+                <Icon className="h-5 w-5" />
                 {label}
               </button>
             )
@@ -247,7 +256,7 @@ function ClipToolbar() {
       ]
 
   return (
-    <div className="shrink-0 border-t border-white/10 bg-plum/85 px-3 pb-1.5 pt-2 backdrop-blur">
+    <div className="shrink-0 border-t border-white/10 bg-plum/85 px-3 pb-1 pt-1.5 backdrop-blur">
       <div className="mx-auto flex max-w-[480px] items-center justify-between gap-1">
         {actions.map(({ label, icon: Icon, onClick, danger }) => (
           <button
@@ -255,7 +264,7 @@ function ClipToolbar() {
             onClick={onClick}
             className={`flex flex-col items-center gap-0.5 rounded-2xl px-2 py-1 text-[10px] font-bold transition active:scale-95 ${danger ? 'text-rose-300' : 'text-white/85'}`}
           >
-            <Icon className="h-6 w-6" />
+            <Icon className="h-5 w-5" />
             {label}
           </button>
         ))}

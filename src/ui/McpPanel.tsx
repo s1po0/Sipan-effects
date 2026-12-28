@@ -71,7 +71,7 @@ export function McpPanel() {
       setHealth(h)
       setStatus('online')
       lastRevision.current = typeof h.revision === 'number' ? h.revision : undefined
-      addLog(`پەیوەندی بەڕێوەچوو — سیروێری MCP: ${String(h.server || 'sipan-effects')} · revision ${String(h.revision ?? '—')}`)
+      addLog(`پەیوەندی بەڕێوەچوو — سیروێری MCP: ${String(h.server || 'sipan-effects')} · ${h.mode === 'embedded' ? 'بزوێنەری ناوخۆی ئامێر' : 'HTTP'} · revision ${String(h.revision ?? '—')}`)
     } catch {
       setHealth(null)
       setStatus('offline')
@@ -176,7 +176,9 @@ export function McpPanel() {
   }
 
   if (!open) return null
-  const endpoint = typeof window !== 'undefined' ? `${window.location.origin}/api/mcp` : '/api/mcp'
+  const endpoint = health?.mode === 'embedded'
+    ? 'ناوخۆییە (embedded) — لە APKدا ئەپەکە خۆی بزوێنەری MCPـی هەڵدەگرێت'
+    : typeof window !== 'undefined' ? `${window.location.origin}/api/mcp` : '/api/mcp'
 
   return (
     <div className="fixed inset-0 z-50 flex" dir="rtl">
@@ -200,9 +202,9 @@ export function McpPanel() {
             </div>
             {status === 'offline' ? (
               <div className="mt-2 text-xs leading-relaxed text-white/65">
-                <p className="mb-1.5">سیروێرەکە کارناکات. لە ترمیناڵدا لە فولدەری پڕۆژەکەدا:</p>
+                <p className="mb-1.5">سیروێری دەرەکییەکە نەدۆزرایەوە — بەڵام بزوێنەری MCPـی ناوخۆی ئەپەکە خۆکار دەستپێدەکات (دوگمەکانی خوارەوە کاردەکەن). بۆ ئەوەی agentـە دەرەکییەکان (Claude/Cursor لە کۆمپیوتەر) دەستکاری بکەن، لە ترمیناڵدا لە فولدەری پڕۆژەکەدا:</p>
                 <code className="block rounded-lg bg-black/50 px-3 py-2 font-mono text-[11px] text-amber-100" dir="ltr">npm install && npm run mcp</code>
-                <p className="mt-1.5">پاشان لێرە «نوێکردنەوە» دابگرە.</p>
+                <p className="mt-1.5">پاشان لێرە «نوێکردنەوە» دابگرە — یان Vercel deploymentsـی /api/mcp پەیدا دەکرێت خۆکار.</p>
               </div>
             ) : (
               <dl className="mt-2 space-y-1 text-xs text-white/70">
