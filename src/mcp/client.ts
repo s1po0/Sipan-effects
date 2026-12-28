@@ -3,8 +3,10 @@
  * Transports, in priority order:
  *  1. Your own MCP link (set in the MCP panel — e.g. your PC running
  *     `npm run mcp` on the LAN, or your own Vercel deployment).
- *  2. The public deployment: https://sipan-effects.vercel.app/mcp
- *     (mcp-vercel/ on Vercel — external AI agents connect here).
+ *  2. The public deployment (Supabase Edge Function):
+ *     https://cbkddsztcivllpwzflkx.supabase.co/functions/v1/sipan-mcp
+ *     (supabase/functions/sipan-mcp/ — any AI connects here, e.g. Claude
+ *     custom connector). State persists in Postgres (sipan_mcp_state).
  *  3. Same-origin `/api/mcp` (web deployment with the API alongside).
  *  3b. On-device LAN server (Android): the native plugin listens on the
  *     phone's Wi-Fi (port 8787) and forwards to the in-app handler —
@@ -32,7 +34,7 @@ export interface McpHealth {
 }
 
 /** Public MCP endpoint (deploy mcp-vercel/ on Vercel to make it live). */
-export const DEFAULT_MCP_URL = 'https://sipan-effects.vercel.app/mcp'
+export const DEFAULT_MCP_URL = 'https://cbkddsztcivllpwzflkx.supabase.co/functions/v1/sipan-mcp'
 
 const MCP_URL_KEY = 'sipan-effects:mcp-url'
 
@@ -42,7 +44,9 @@ export function getCustomMcpUrl(): string {
 
 /** The link to hand to external AI agents (Claude/Cursor/etc.). */
 export function getMcpLink(): string {
-  return getCustomMcpUrl().trim() || lanMcpUrl.trim() || DEFAULT_MCP_URL
+  // One public link for every AI (Claude custom connector etc.). The LAN
+  // server URL is shown separately in its own panel section when running.
+  return getCustomMcpUrl().trim() || DEFAULT_MCP_URL
 }
 
 export function setCustomMcpUrl(url: string): void {
@@ -69,6 +73,9 @@ function normalizeTarget(raw: string): RemoteTarget | null {
   if (!base) return null
   try {
     const u = new URL(base)
+    // Supabase Edge Function endpoint: the URL itself is the RPC endpoint
+    // and answers GET health checks on the same URL.
+    if (u.pathname.includes('/functions/v1/')) return { rpc: base, health: base }
     if (u.pathname.endsWith('/mcp')) return { rpc: base, health: `${u.origin}/health` }
     return { rpc: `${base}/mcp`, health: `${base}/health` }
   } catch { return null }

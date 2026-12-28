@@ -261,10 +261,8 @@ export function McpPanel() {
               کۆپیکردنی لینکی MCP
             </button>
             <p className="leading-relaxed">
-              ئەم لینکە لە MCP clientـەکاندا دابنێ (Claude Code / Cursor / Claude Desktop لە کۆمپیوتەر) بۆ ئەوەی agent پڕۆژەکەت کۆنترۆڵ بکات.
-              ئاسانترین ڕێگا: سێرڤەری ناو مۆبایل لەسەرەوە هەڵبکە و لینکەکەی بدە بە agent — پێویست بە ئینتەرنێت نییە، تەنیا هەمان وایفای.
-              یان لە کۆمپیوتەرەکەت <span dir="ltr" className="font-mono text-[11px] text-amber-100">npm run mcp</span> هەڵبکە و لینکە LANـەکە لە خانەی خوارەوە دابنێ.
-              هەتا سێرڤەری دەرەکی پەیوەست نەبێت، بزوێنەری ناوخۆی ئەپەکە لەناو مۆبایلەکەدا کاردەکات (push/pull).
+              <span className="font-extrabold text-white/85">یەک لینک بۆ هەموو AI ـەکان:</span> لە Claude بڕۆ بۆ Settings ← Connectors ← «Add custom connector» و ئەم لینکە دابنێ — ئیتر AI دەتوانێت پڕۆژە دروستبکات و دەستکاری بکات (کلێپ، دەق، ژێرنووس، فلتەر…).
+              کارەکانی AI لەسەر سێرڤەرە؛ بۆ بینینی لە ئەپەکەدا «لە MCP وەربگرە» دەست بکە. هەر پڕۆژەیەک لە ئەپەکەدا دروست بکەیت بە «بۆ MCP بنێرە» دەچێتە هەمان سێرڤەر بۆ ئەوەی AI لەسەری کاربکات.
             </p>
             <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
               <div className="flex items-center justify-between gap-2">
