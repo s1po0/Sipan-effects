@@ -60,6 +60,10 @@ export function McpPanel() {
   const [log, setLog] = useState<string[]>([])
   const liveRef = useRef(false)
   const lastRevision = useRef<number | undefined>(undefined)
+  // JSON snapshot of the studio project at the last successful sync
+  // (push/pull/auto-pull). Live auto-pull only applies when the studio
+  // still matches it — local unsaved edits are never overwritten.
+  const syncedJson = useRef<string | null>(null)
 
   const addLog = (line: string) => setLog((l) => [line, ...l].slice(0, 14))
 
@@ -69,7 +73,6 @@ export function McpPanel() {
       const h = await mcpHealth()
       setHealth(h)
       setStatus('online')
-      lastRevision.current = typeof h.revision === 'number' ? h.revision : undefined
       addLog(`پەیوەندی بەڕێوەچوو — سیروێری MCP: ${String(h.server || 'sipan-effects')} · ${h.mode === 'embedded' ? 'بزوێنەری ناوخۆی ئامێر' : 'HTTP'} · revision ${String(h.revision ?? '—')}`)
     } catch {
       setHealth(null)
@@ -97,10 +100,24 @@ export function McpPanel() {
         const rev = typeof summary.revision === 'number' ? summary.revision : undefined
         if (rev !== undefined && rev !== lastRevision.current) {
           lastRevision.current = rev
+          const cur = useStudioStore.getState().project
+          const curJson = JSON.stringify(cur)
+          let canPull = false
+          if (syncedJson.current === null) {
+            // First sight this mount: in-sync (equal revisions) just sets
+            // the baseline; AI ahead (worked while app was closed) pulls.
+            if (rev === cur.revision) syncedJson.current = curJson
+            else if (rev > (cur.revision ?? 0)) canPull = true
+          } else if (curJson === syncedJson.current) {
+            // No local edits since last sync — safe to apply AI changes.
+            canPull = true
+          }
+          if (!canPull) return
           const full = await mcpCallTool('get_project', {})
           const incoming = (full as any).project
-          if (incoming && incoming.id === useStudioStore.getState().project.id) {
+          if (incoming && incoming.id === cur.id) {
             loadProject(normalizeProject(incoming))
+            syncedJson.current = JSON.stringify(useStudioStore.getState().project)
             addLog(`گۆڕانکاری نوێ لەلایەن AI agentـەوە وەراگرت (revision ${rev})`)
             notify('پڕۆژەکە لەلایەن AI agentـەوە گۆڕدرا')
           }
@@ -115,6 +132,7 @@ export function McpPanel() {
     try {
       const res = await mcpCallTool('import_project', { project: useStudioStore.getState().project })
       lastRevision.current = typeof res.revision === 'number' ? res.revision : lastRevision.current
+      syncedJson.current = JSON.stringify(useStudioStore.getState().project)
       addLog('پڕۆژەی ستۆدیۆ بۆ MCP نێردرا ✓')
       notify('پڕۆژەکە بۆ MCP نێردرا — agent ئێستا دەتوانێت دەستکاری بکات')
     } catch (e) {
@@ -131,6 +149,7 @@ export function McpPanel() {
       if (!incoming) throw new Error('پڕۆژە لە MCPـەوە نەهات')
       lastRevision.current = typeof incoming.revision === 'number' ? incoming.revision : lastRevision.current
       loadProject(normalizeProject(incoming))
+      syncedJson.current = JSON.stringify(useStudioStore.getState().project)
       addLog('پڕۆژە لە MCPـەوە وەرگیرا ✓')
       notify('پڕۆژەی MCP بارکرا')
     } catch (e) {

@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { PANEL_COMPONENTS, PANEL_TITLES } from './Panels'
 import { MobileStage } from './MobileStage'
 import { MobileTimeline } from './MobileTimeline'
@@ -34,6 +35,15 @@ export function MobileEditor({ onHome }: { onHome?: () => void }) {
   const setProjectsOpen = useStudioStore((s) => s.setProjectsOpen)
   const setExportOpen = useStudioStore((s) => s.setExportOpen)
   const setMcpOpen = useStudioStore((s) => s.setMcpOpen)
+  const saveCurrentToHistory = useStudioStore((s) => s.saveCurrentToHistory)
+
+  // Leaving the project (home button or app backgrounded) keeps it in the
+  // saved-projects history — never lost, never deleted.
+  useEffect(() => {
+    const onHide = () => { if (document.hidden) saveCurrentToHistory() }
+    document.addEventListener('visibilitychange', onHide)
+    return () => document.removeEventListener('visibilitychange', onHide)
+  }, [saveCurrentToHistory])
 
   const openTab = (id: PanelTab) => {
     setPanel(id)
@@ -48,7 +58,7 @@ export function MobileEditor({ onHome }: { onHome?: () => void }) {
       <header className="flex items-center gap-1.5 px-2 pb-1 pt-1.5">
         {onHome && (
           <button
-            onClick={onHome}
+            onClick={() => { saveCurrentToHistory(); onHome() }}
             className="grid h-9 w-9 place-items-center rounded-full text-white/85 transition active:bg-white/10 active:scale-90"
             title="پڕۆژەکان"
           >

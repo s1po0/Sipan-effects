@@ -1,7 +1,7 @@
 import { projectDuration } from '../model/catalog'
 import { useStudioStore } from '../store/useStudioStore'
 import { McpPanel } from './McpPanel'
-import { IconBot, IconFilm, IconFolder, IconPlay, IconPlus, IconSave, IconTrash } from './Icons'
+import { IconFilm, IconFolder, IconPlay, IconPlus, IconSave, IconTrash } from './Icons'
 
 const fmtDate = (iso: string) => {
   try { return new Date(iso).toLocaleString('ckb-IQ-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }) }
@@ -20,7 +20,6 @@ export function MobileHome({ onEnterEditor }: { onEnterEditor: () => void }) {
   const loadSavedProject = useStudioStore((s) => s.loadSavedProject)
   const deleteSavedProject = useStudioStore((s) => s.deleteSavedProject)
   const saveProjectSnapshot = useStudioStore((s) => s.saveProjectSnapshot)
-  const setMcpOpen = useStudioStore((s) => s.setMcpOpen)
 
   const duration = Math.round(projectDuration(project))
 
@@ -98,25 +97,12 @@ export function MobileHome({ onEnterEditor }: { onEnterEditor: () => void }) {
             ))}
             {savedProjects.length === 0 && (
               <p className="rounded-2xl bg-white/[.04] p-3.5 text-center text-xs leading-relaxed text-white/55">
-                هێشتا هیچ پڕۆژەیەکی پاشەکەوتکراو نییە. لە سەرەوە پڕۆژەی ئێستا پاشەکەوت بکە، یان پڕۆژەیەکی نوێ دروست بکە و لەناو دەستکارییەکەدا پاشەکەوت بکە بۆ ئەوەی لێرە دەربکەوێت.
+                هێشتا هیچ پڕۆژەیەک نییە. پڕۆژەیەک بکەرەوە و دەستکاری بکە — کاتێک لە پڕۆژەکە دەردەچیت خۆکار لێرە پاشەکەوت دەبێت و ناسڕێتەوە.
               </p>
             )}
           </div>
         </section>
 
-        {/* MCP entry */}
-        <button
-          onClick={() => setMcpOpen(true)}
-          className="mt-6 flex w-full items-center gap-3 rounded-[22px] border border-teal-300/20 bg-teal-400/[.06] p-4 text-right transition active:scale-[.98]"
-        >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-teal-400/15 text-teal-300">
-            <IconBot className="h-5 w-5" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-extrabold text-white">کۆنترۆڵی AI بە MCP</span>
-            <span className="block text-[11px] font-semibold text-white/55">agent دەتوانێت هەموو ڤیدیۆکە کۆنترۆڵ بکات — لەناو ئەپەکەدا کاردەکات</span>
-          </span>
-        </button>
       </div>
       <McpPanel />
     </div>

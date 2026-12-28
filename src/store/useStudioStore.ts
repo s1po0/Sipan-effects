@@ -147,6 +147,8 @@ interface StudioState {
   setExportOpen: (open: boolean) => void
   setExportSettings: (patch: Partial<ExportSettings>) => void
   saveProjectSnapshot: (name?: string) => void
+  /** Silent upsert of the open project into the saved list (history) — used when leaving a project so it is kept, never deleted or duplicated. */
+  saveCurrentToHistory: () => void
   loadSavedProject: (id: string) => void
   deleteSavedProject: (id: string) => void
   notify: (msg: string) => void
@@ -285,15 +287,32 @@ export const useStudioStore = create<StudioState>((set, get) => {
     saveProjectSnapshot: (name) => {
       const p = get().project
       const entry: SavedProjectEntry = {
-        id: `saved-${Date.now().toString(36)}`,
+        id: `saved-${p.id}`,
         name: (name || '').trim() || p.name,
         savedAt: new Date().toISOString(),
         project: cloneProject(p),
       }
-      const list = [entry, ...get().savedProjects].slice(0, 24)
+      // Upsert by project id: re-saving updates the same history entry.
+      const rest = get().savedProjects.filter((x) => x.project?.id !== p.id)
+      const list = [entry, ...rest].slice(0, 24)
       storeSavedProjects(list)
       set({ savedProjects: list })
       get().notify(`پڕۆژەکە پاشەکەوتکرا وەک «${entry.name}»`)
+    },
+
+    saveCurrentToHistory: () => {
+      const p = get().project
+      if (!p?.id) return
+      const entry: SavedProjectEntry = {
+        id: `saved-${p.id}`,
+        name: p.name,
+        savedAt: new Date().toISOString(),
+        project: cloneProject(p),
+      }
+      const rest = get().savedProjects.filter((x) => x.project?.id !== p.id)
+      const list = [entry, ...rest].slice(0, 24)
+      storeSavedProjects(list)
+      set({ savedProjects: list })
     },
 
     loadSavedProject: (id) => {
