@@ -1,14 +1,18 @@
 // Sipan Effects — public MCP endpoint (Supabase Edge Function / Deno).
 //
-// One public HTTPS link that any MCP client (Claude custom connector,
-// Claude Code, Cursor, …) can connect to:
-//   https://cbkddsztcivllpwzflkx.supabase.co/functions/v1/sipan-mcp
+// ONE link PER PROJECT (the app's MCP panel shows the link for the
+// project currently open):
+//   https://cbkddsztcivllpwzflkx.supabase.co/functions/v1/sipan-mcp/<projectId>
 //
-// The shared pure-JS core (mcp-server/core.mjs) is imported from the repo
-// over jsDelivr so there is a single source of truth — no Node APIs used.
-// Project state persists in Postgres table `sipan_mcp_state` (row id='main')
-// via PostgREST with the service-role key, so it survives cold starts and
-// matches what the phone app pulls/pushes in the MCP panel.
+// Any AI (Claude custom connector, Claude Code, Cursor…) connects to the
+// project's own link and works on that project's cloud copy — even while
+// the phone app is closed. Project state persists in Postgres table
+// `sipan_mcp_state` (one row per project id), so the app pulls the AI's
+// changes with "لە MCP وەربگرە" and pushes its own with "بۆ MCP بنێرە".
+// The bare URL (no id) maps to the legacy 'main' row for compatibility.
+//
+// The shared pure-JS core (mcp-server/core.mjs) is fetched from the repo
+// over jsDelivr at cold start (single source of truth, no Node APIs).
 
 const CORE_URLS = [
   'https://cdn.jsdelivr.net/gh/s1po0/Sipan-effects@arena/ba4f205c-sipan-effects/mcp-server/core.mjs',
@@ -29,8 +33,10 @@ const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 type Any = any;
 
 let core: Any = null;
-let session: Any = null;
-let sessionLoading: Promise<Any> | null = null;
+// One in-memory session per project row (warm isolates only; Postgres is
+// the durable copy and is re-read on cold start / first touch per row).
+const sessions = new Map<string, Any>();
+const sessionLoadings = new Map<string, Promise<Any>>();
 
 async function loadCore(): Promise<Any> {
   if (core) return core;
@@ -50,9 +56,25 @@ async function loadCore(): Promise<Any> {
   throw lastErr;
 }
 
-async function dbGetProject(): Promise<unknown> {
+/** Project id from the URL path after the function slug; 'main' if absent. */
+function rowIdFromUrl(req: Request): string {
+  try {
+    const pathname = new URL(req.url).pathname;
+    const marker = '/sipan-mcp/';
+    const idx = pathname.indexOf(marker);
+    if (idx === -1) return 'main';
+    const seg = decodeURIComponent(pathname.slice(idx + marker.length).split('/')[0] || '');
+    // ids look like 'project-xxxx'; accept word chars and dashes only.
+    if (/^[A-Za-z0-9_-]{1,128}$/.test(seg)) return seg;
+    return 'main';
+  } catch {
+    return 'main';
+  }
+}
+
+async function dbGetProject(rowId: string): Promise<unknown> {
   if (!SUPABASE_URL || !SERVICE_KEY) return null;
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/sipan_mcp_state?id=eq.main&select=project`, {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/sipan_mcp_state?id=eq.${encodeURIComponent(rowId)}&select=project`, {
     headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` },
   });
   if (!res.ok) return null;
@@ -60,7 +82,7 @@ async function dbGetProject(): Promise<unknown> {
   return Array.isArray(rows) ? (rows[0]?.project ?? null) : null;
 }
 
-async function dbPutProject(project: unknown): Promise<void> {
+async function dbPutProject(rowId: string, project: unknown): Promise<void> {
   if (!SUPABASE_URL || !SERVICE_KEY) return;
   await fetch(`${SUPABASE_URL}/rest/v1/sipan_mcp_state`, {
     method: 'POST',
@@ -70,7 +92,7 @@ async function dbPutProject(project: unknown): Promise<void> {
       'Content-Type': 'application/json',
       Prefer: 'resolution=merge-duplicates,return=minimal',
     },
-    body: JSON.stringify({ id: 'main', project, updated_at: new Date().toISOString() }),
+    body: JSON.stringify({ id: rowId, project, updated_at: new Date().toISOString() }),
   });
 }
 
@@ -92,29 +114,34 @@ async function dbPing(note: string): Promise<void> {
   }
 }
 
-async function getSession(): Promise<Any> {
-  if (session) return session;
-  if (!sessionLoading) {
-    sessionLoading = (async () => {
+async function getSession(rowId: string): Promise<Any> {
+  const existing = sessions.get(rowId);
+  if (existing) return existing;
+  let loading = sessionLoadings.get(rowId);
+  if (!loading) {
+    loading = (async () => {
       const c = await loadCore();
       let initial: unknown = null;
       try {
-        initial = await dbGetProject();
+        initial = await dbGetProject(rowId);
       } catch {
         initial = null;
       }
-      const seed = initial ?? c.blankProject();
+      // No row yet: start BLANK (never the demo) with this project's id.
+      const seed = initial ?? (rowId === 'main' ? c.blankProject() : { ...c.blankProject(), id: rowId });
       if (!initial) {
-        try { await dbPutProject(seed); } catch { /* best-effort */ }
+        try { await dbPutProject(rowId, seed); } catch { /* best-effort */ }
       }
-      session = c.createSession({ project: seed });
-      return session;
+      const sess = c.createSession({ project: seed });
+      sessions.set(rowId, sess);
+      return sess;
     })().catch((e) => {
-      sessionLoading = null;
+      sessionLoadings.delete(rowId);
       throw e;
     });
+    sessionLoadings.set(rowId, loading);
   }
-  return sessionLoading;
+  return loading;
 }
 
 const txt = (s: unknown) => ({ type: 'text', text: typeof s === 'string' ? s : JSON.stringify(s, null, 2) });
@@ -136,14 +163,14 @@ const RESOURCES = [
   { uri: 'sipan://catalog', name: 'Sipan catalog', mimeType: 'application/json', description: 'Filters, effects, transitions, presets, scenes, music' },
 ];
 
-async function toolResult(name: string, args: Any): Promise<Any> {
+async function toolResult(rowId: string, name: string, args: Any): Promise<Any> {
   const c = await loadCore();
-  const sess = await getSession();
+  const sess = await getSession(rowId);
   const before = JSON.stringify(sess.project ?? null);
   const data = c.callTool(sess, name, args || {});
   if (JSON.stringify(sess.project ?? null) !== before) {
     try {
-      await dbPutProject(sess.project);
+      await dbPutProject(rowId, sess.project);
     } catch {
       /* persist best-effort; in-memory session still correct on warm isolate */
     }
@@ -160,9 +187,9 @@ async function toolResult(name: string, args: Any): Promise<Any> {
   return ok(data);
 }
 
-async function readResource(uri: string): Promise<Any> {
+async function readResource(rowId: string, uri: string): Promise<Any> {
   const c = await loadCore();
-  const sess = await getSession();
+  const sess = await getSession(rowId);
   if (uri === 'sipan://project') {
     return { contents: [{ uri, mimeType: 'application/json', text: JSON.stringify(sess.project, null, 2) }] };
   }
@@ -180,7 +207,7 @@ async function readResource(uri: string): Promise<Any> {
   throw new Error(`Unknown resource: ${uri}`);
 }
 
-async function handleRpc(msg: Any): Promise<Any> {
+async function handleRpc(rowId: string, msg: Any): Promise<Any> {
   const c = await loadCore();
   const { id, method, params = {} } = msg || {};
   const notify = id === undefined || id === null;
@@ -202,7 +229,7 @@ async function handleRpc(msg: Any): Promise<Any> {
       return reply({ tools: c.TOOLS });
     case 'tools/call':
       try {
-        return reply(await toolResult(String(params.name || ''), params.arguments || {}));
+        return reply(await toolResult(rowId, String(params.name || ''), params.arguments || {}));
       } catch (e) {
         return reply({ isError: true, content: [txt(`Error in ${params.name}: ${e instanceof Error ? e.message : String(e)}`)] });
       }
@@ -210,7 +237,7 @@ async function handleRpc(msg: Any): Promise<Any> {
       return reply({ resources: RESOURCES });
     case 'resources/read':
       try {
-        return reply(await readResource(String(params.uri || '')));
+        return reply(await readResource(rowId, String(params.uri || '')));
       } catch (e) {
         return error(-32602, e instanceof Error ? e.message : String(e));
       }
@@ -237,7 +264,7 @@ function jsonResponse(status: number, body: unknown, extraHeaders: Record<string
 
 Deno.serve(async (req: Request) => {
   const method = req.method.toUpperCase();
-  await dbPing('entry:' + method);
+  const rowId = rowIdFromUrl(req);
 
   if (method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: CORS });
@@ -254,19 +281,20 @@ Deno.serve(async (req: Request) => {
           headers: { ...CORS, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' },
         });
       }
-      const sess = await getSession();
-      await dbPing('get-ok');
+      const sess = await getSession(rowId);
+      await dbPing('get-ok:' + rowId);
       const summary = c.projectSummary(sess.project);
       return jsonResponse(200, {
         status: 'ok',
         server: 'sipan-effects-mcp',
         version: '2.0.0',
+        project_id: rowId,
         revision: sess.project?.revision,
         project_name: sess.project?.name,
         duration: summary?.duration,
         tools: (c.TOOLS || []).map((t: Any) => t.name),
         auth_required: false,
-        state_persistence: 'supabase-postgres (sipan_mcp_state)',
+        state_persistence: 'supabase-postgres (sipan_mcp_state, one row per project)',
       });
     }
 
@@ -286,13 +314,13 @@ Deno.serve(async (req: Request) => {
     const msgs = Array.isArray(body) ? body : [body];
     const out: Any[] = [];
     for (const m of msgs) {
-      const r = await handleRpc(m);
+      const r = await handleRpc(rowId, m);
       if (r) out.push(r);
     }
 
     const extra: Record<string, string> = {};
     const isInitialize = msgs.some((m: Any) => m && m.method === 'initialize');
-    if (isInitialize) extra['Mcp-Session-Id'] = 'sipan-main';
+    if (isInitialize) extra['Mcp-Session-Id'] = 'sipan-' + rowId;
 
     if (out.length === 0) {
       return new Response(null, { status: 202, headers: { ...CORS, ...extra } });
@@ -307,7 +335,7 @@ Deno.serve(async (req: Request) => {
     }
     return jsonResponse(200, payload, extra);
   } catch (e) {
-    await dbPing('error: ' + (e instanceof Error ? e.message : String(e)));
+    await dbPing('error:' + rowId + ': ' + (e instanceof Error ? e.message : String(e)));
     return jsonResponse(500, {
       jsonrpc: '2.0',
       id: null,

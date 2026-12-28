@@ -3,10 +3,10 @@
  * Transports, in priority order:
  *  1. Your own MCP link (set in the MCP panel — e.g. your PC running
  *     `npm run mcp` on the LAN, or your own Vercel deployment).
- *  2. The public deployment (Supabase Edge Function):
- *     https://cbkddsztcivllpwzflkx.supabase.co/functions/v1/sipan-mcp
- *     (supabase/functions/sipan-mcp/ — any AI connects here, e.g. Claude
- *     custom connector). State persists in Postgres (sipan_mcp_state).
+ *  2. The project's own public MCP (Supabase Edge Function):
+ *     https://cbkddsztcivllpwzflkx.supabase.co/functions/v1/sipan-mcp/<projectId>
+ *     (supabase/functions/sipan-mcp/ — one row per project in Postgres
+ *     sipan_mcp_state; works even when the app is closed).
  *  3. Same-origin `/api/mcp` (web deployment with the API alongside).
  *  3b. On-device LAN server (Android): the native plugin listens on the
  *     phone's Wi-Fi (port 8787) and forwards to the in-app handler —
@@ -33,8 +33,25 @@ export interface McpHealth {
   [k: string]: unknown
 }
 
-/** Public MCP endpoint (deploy mcp-vercel/ on Vercel to make it live). */
-export const DEFAULT_MCP_URL = 'https://cbkddsztcivllpwzflkx.supabase.co/functions/v1/sipan-mcp'
+/** Public MCP base (Supabase Edge Function). A project's own MCP link
+ * appends its id: `${MCP_BASE_URL}/<projectId>` (supabase/functions/sipan-mcp/). */
+export const MCP_BASE_URL = 'https://cbkddsztcivllpwzflkx.supabase.co/functions/v1/sipan-mcp'
+/** Back-compat: the bare base URL (legacy shared 'main' project row). */
+export const DEFAULT_MCP_URL = MCP_BASE_URL
+
+function currentProjectId(): string {
+  try {
+    const p = useStudioStore.getState().project
+    return p && typeof p.id === 'string' ? p.id : ''
+  } catch { return '' }
+}
+
+/** This project's own MCP link (falls back to the shared endpoint). */
+export function projectMcpUrl(projectId: string = currentProjectId()): string {
+  const id = projectId.trim()
+  if (id && /^[A-Za-z0-9_-]{1,128}$/.test(id)) return `${MCP_BASE_URL}/${encodeURIComponent(id)}`
+  return MCP_BASE_URL
+}
 
 const MCP_URL_KEY = 'sipan-effects:mcp-url'
 
@@ -44,9 +61,9 @@ export function getCustomMcpUrl(): string {
 
 /** The link to hand to external AI agents (Claude/Cursor/etc.). */
 export function getMcpLink(): string {
-  // One public link for every AI (Claude custom connector etc.). The LAN
-  // server URL is shown separately in its own panel section when running.
-  return getCustomMcpUrl().trim() || DEFAULT_MCP_URL
+  // Per-project link: custom override wins, else the open project's own
+  // MCP URL. The LAN server URL is shown separately when running.
+  return getCustomMcpUrl().trim() || projectMcpUrl()
 }
 
 export function setCustomMcpUrl(url: string): void {
@@ -85,10 +102,10 @@ function candidates(): RemoteTarget[] {
   const list: RemoteTarget[] = []
   const custom = normalizeTarget(getCustomMcpUrl())
   if (custom) list.push(custom)
+  const perProject = normalizeTarget(projectMcpUrl())
+  if (perProject) list.push(perProject)
   const lan = normalizeTarget(lanMcpUrl)
   if (lan) list.push(lan)
-  const def = normalizeTarget(DEFAULT_MCP_URL)
-  if (def) list.push(def)
   list.push({ health: '/api/health', rpc: '/api/mcp' })
   return list
 }
@@ -96,6 +113,18 @@ function candidates(): RemoteTarget[] {
 let rpcId = 0
 let mode: 'remote' | 'embedded' | null = null
 let activeRemote: RemoteTarget | null = null
+let activeProjectId: string | null = null
+
+/** If the user switched projects, forget the old project's remote target
+ * so the next probe goes to the new project's own MCP URL. */
+function resetIfProjectChanged(): void {
+  const id = currentProjectId()
+  if (activeProjectId !== null && id !== activeProjectId) {
+    mode = null
+    activeRemote = null
+  }
+  activeProjectId = id
+}
 let embeddedSession: McpSession | null = null
 let seededFor: string | null = null
 
@@ -127,6 +156,7 @@ function embedded(): McpSession {
 }
 
 export async function mcpHealth(): Promise<McpHealth> {
+  resetIfProjectChanged()
   for (const target of candidates()) {
     try {
       const r = await fetchTimeout(target.health, { headers: { Accept: 'application/json' } })
@@ -182,6 +212,7 @@ export interface ToolResultData {
 }
 
 export async function mcpCallTool(name: string, args: Record<string, unknown> = {}): Promise<ToolResultData> {
+  resetIfProjectChanged()
   if (mode === null) await mcpHealth().catch(() => undefined)
   if (mode === 'embedded') {
     return callTool(embedded(), name, args) as ToolResultData

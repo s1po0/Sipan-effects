@@ -56,7 +56,7 @@ export function McpPanel() {
 
   const [health, setHealth] = useState<McpHealth | null>(null)
   const [status, setStatus] = useState<'idle' | 'checking' | 'online' | 'offline'>('idle')
-  const [live, setLive] = useState(false)
+  const [live, setLive] = useState(true)
   const [busy, setBusy] = useState(false)
   const [log, setLog] = useState<string[]>([])
   const [customUrl, setCustomUrl] = useState(() => getCustomMcpUrl())
@@ -108,7 +108,7 @@ export function McpPanel() {
   }, [])
 
   useEffect(() => {
-    if (open && status === 'idle') void refresh()
+    if (open) void refresh()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
@@ -128,7 +128,7 @@ export function McpPanel() {
           lastRevision.current = rev
           const full = await mcpCallTool('get_project', {})
           const incoming = (full as any).project
-          if (incoming) {
+          if (incoming && incoming.id === useStudioStore.getState().project.id) {
             loadProject(normalizeProject(incoming))
             addLog(`گۆڕانکاری نوێ لەلایەن AI agentـەوە وەراگرت (revision ${rev})`)
             notify('پڕۆژەکە لەلایەن AI agentـەوە گۆڕدرا')
@@ -195,7 +195,7 @@ export function McpPanel() {
               <div className="mt-2 text-xs leading-relaxed text-white/65">
                 <p className="mb-1.5">سیروێری دەرەکییەکە نەدۆزرایەوە — بەڵام بزوێنەری MCPـی ناوخۆی ئەپەکە خۆکار دەستپێدەکات (دوگمەکانی خوارەوە کاردەکەن). بۆ ئەوەی agentـە دەرەکییەکان (Claude/Cursor لە کۆمپیوتەر) دەستکاری بکەن، لە ترمیناڵدا لە فولدەری پڕۆژەکەدا:</p>
                 <code className="block rounded-lg bg-black/50 px-3 py-2 font-mono text-[11px] text-amber-100" dir="ltr">npm install && npm run mcp</code>
-                <p className="mt-1.5">پاشان لێرە «نوێکردنەوە» دابگرە — یان Vercel deploymentsـی /api/mcp پەیدا دەکرێت خۆکار.</p>
+                <p className="mt-1.5">پاشان لێرە «نوێکردنەوە» دابگرە — یان چاوەڕێبکە — سێرڤەری Cloud ـەکە خۆکار پەیوەست دەبێت.</p>
               </div>
             ) : (
               <dl className="mt-2 space-y-1 text-xs text-white/70">
@@ -261,8 +261,8 @@ export function McpPanel() {
               کۆپیکردنی لینکی MCP
             </button>
             <p className="leading-relaxed">
-              <span className="font-extrabold text-white/85">یەک لینک بۆ هەموو AI ـەکان:</span> لە Claude بڕۆ بۆ Settings ← Connectors ← «Add custom connector» و ئەم لینکە دابنێ — ئیتر AI دەتوانێت پڕۆژە دروستبکات و دەستکاری بکات (کلێپ، دەق، ژێرنووس، فلتەر…).
-              کارەکانی AI لەسەر سێرڤەرە؛ بۆ بینینی لە ئەپەکەدا «لە MCP وەربگرە» دەست بکە. هەر پڕۆژەیەک لە ئەپەکەدا دروست بکەیت بە «بۆ MCP بنێرە» دەچێتە هەمان سێرڤەر بۆ ئەوەی AI لەسەری کاربکات.
+              <span className="font-extrabold text-white/85">هەر پڕۆژەیەک MCP ـی خۆی هەیە:</span> ئەم لینکە تایبەتە بە پڕۆژەی ئێستات «{project.name}». لە Claude بڕۆ بۆ Settings ← Connectors ← «Add custom connector» و ئەم لینکە دابنێ — ئیتر AI لەسەر کۆپییەکەی ئەم پڕۆژەیە لە Cloud کاردەکات، تەنانەت کاتێک ئەپەکە داخراوە.
+              «بۆ MCP بنێرە» پڕۆژەکەت دەباتە سەر MCP ـەکەی خۆی. دەستکارییەکانی AI خۆکار لەناو ئەپەکەدا دەردەکەون بە «هاوکاتکردنی زیندوو» (لەسەرە) یان بە «لە MCP وەربگرە». پڕۆژەیەکی تر بکەیتەوە، لینکەکە خۆکار دەگۆڕێت بۆ ئەو پڕۆژەیە.
             </p>
             <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
               <div className="flex items-center justify-between gap-2">
