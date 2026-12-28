@@ -62,3 +62,6 @@ export const IconNextFrame = (props: SVGProps<SVGSVGElement>) => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden {...props}><path d="M14.5 5H17v14h-2.5zM5 6v12l9-6z" /></svg>
 )
 export const IconMask = p('M12 3a9 9 0 1 0 0 18c2 0 3.6-1.3 3.6-3 0-1-.5-1.7-1.3-2.2-.5-.3-.8-.8-.8-1.3 0-1 .8-1.7 1.9-1.7H17a4 4 0 0 0 4-4C21 5.6 17 3 12 3ZM7.5 11.5h.01M11 8h.01M15.5 11h.01')
+
+export const IconFlip = p('M12 4v16M7 8l-3 4 3 4M17 8l3 4-3 4')
+export const IconRotate = p('M21 12a9 9 0 1 1-2.6-6.3M21 3v6h-6')

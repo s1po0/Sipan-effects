@@ -4,7 +4,7 @@ import { TopBar } from './ui/TopBar'
 import { Preview } from './ui/Preview'
 import { Timeline } from './ui/Timeline'
 import { Panels } from './ui/Panels'
-import { MobileDock, MobileSheet, MobileTopBar } from './ui/MobileChrome'
+import { ClipQuickBar, MobileDock, MobileSheet, MobileTopBar } from './ui/MobileChrome'
 import { McpPanel } from './ui/McpPanel'
 import { ExportModal, ProjectsModal, ShortcutsModal } from './ui/Modals'
 import { IconCheck } from './ui/Icons'
@@ -129,6 +129,7 @@ export default function App() {
           <Preview />
           <Timeline />
         </div>
+        <ClipQuickBar />
         <MobileSheet />
         <MobileDock />
         <Panels />

@@ -70,7 +70,13 @@ function persist(p: Project) {
 function initialProject(): Project {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) return normalizeProject(JSON.parse(raw))
+    if (raw) {
+      const restored = normalizeProject(JSON.parse(raw))
+      // A fully empty saved project (e.g. every clip deleted while testing)
+      // would strand the user on a blank studio — fall back to the demo.
+      if (!restored.clips.length && !restored.texts.length && !restored.captions.length) return demoProject()
+      return restored
+    }
   } catch { /* fall through to demo */ }
   return demoProject()
 }

@@ -6,7 +6,7 @@ import {
 } from '../model/catalog'
 import { drawDemoScene } from '../scene/demoScene'
 import { useStudioStore } from '../store/useStudioStore'
-import { IconFullscreen, IconLoop, IconNextFrame, IconPause, IconPlay, IconPrevFrame, IconStop } from './Icons'
+import { IconFit, IconFlip, IconFullscreen, IconLoop, IconNextFrame, IconPause, IconPlay, IconPrevFrame, IconRotate, IconStop } from './Icons'
 
 const fmt = (s: number) => {
   const t = Math.max(0, Math.floor(s))
@@ -75,6 +75,7 @@ export function Preview() {
   const beginTransaction = useStudioStore((s) => s.beginTransaction)
   const endTransaction = useStudioStore((s) => s.endTransaction)
   const updateProjectRaw = useStudioStore((s) => s.updateProjectRaw)
+  const updateProject = useStudioStore((s) => s.updateProject)
 
   const outerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -571,6 +572,40 @@ export function Preview() {
               </span>
             </div>
           )}
+
+          {/* quick actions rail (mobile, CapCut-style) */}
+          <div className="absolute right-2 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-2 lg:hidden">
+            <button
+              onClick={() => updateProject((p) => {
+                const modes: [number, number][] = [[1920, 1080], [1080, 1920], [1080, 1080]]
+                const cur = modes.findIndex(([w, h]) => w === p.width && h === p.height)
+                const [w, h] = modes[(cur + 1) % modes.length]
+                p.width = w; p.height = h
+              }, 'ڕەهەند گۆڕدرا')}
+              className="glass grid h-10 w-10 place-items-center rounded-full text-white/85 transition active:scale-90"
+              title="گۆڕینی ڕەهەند (16:9 · 9:16 · 1:1)"
+            >
+              <IconFit className="h-5 w-5" />
+            </button>
+            {clip && (
+              <>
+                <button
+                  onClick={() => updateProject((p) => { const c = p.clips.find((x) => x.id === clip.id); if (c) c.flipX = !c.flipX }, 'وەگەڕانی ئاسۆیی کلێپ')}
+                  className={`glass grid h-10 w-10 place-items-center rounded-full transition active:scale-90 ${clip.flipX ? 'text-neon' : 'text-white/85'}`}
+                  title="هەڵگەڕاندنەوەی ئاسۆیی"
+                >
+                  <IconFlip className="h-5 w-5" />
+                </button>
+                <button
+                  onClick={() => updateProject((p) => { const c = p.clips.find((x) => x.id === clip.id); if (c) c.rotation = (((c.rotation + 90) % 360) + 360) % 360 }, 'سووڕاندنەوەی ٩٠ پلە')}
+                  className={`glass grid h-10 w-10 place-items-center rounded-full transition active:scale-90 ${clip.rotation % 360 !== 0 ? 'text-neon' : 'text-white/85'}`}
+                  title="سووڕاندنەوە ٩٠ پلە"
+                >
+                  <IconRotate className="h-5 w-5" />
+                </button>
+              </>
+            )}
+          </div>
 
           {!playing && clip && (
             <button

@@ -1,9 +1,11 @@
 import { useRef } from 'react'
 import { useStudioStore, type PanelTab } from '../store/useStudioStore'
 import { PANEL_COMPONENTS, PANEL_TITLES } from './Panels'
+import { uid } from '../model/catalog'
+import type { Clip } from '../types'
 import {
   IconBot, IconCaption, IconClose, IconExport, IconFilm, IconFilter, IconFolder,
-  IconGrid, IconMusic, IconPalette, IconRedo, IconSparkles, IconText, IconUndo,
+  IconCopy, IconGrid, IconMusic, IconPalette, IconPlay, IconRedo, IconScissors, IconSparkles, IconText, IconTrash, IconUndo,
 } from './Icons'
 
 /** Phone top app bar (Material-style): projects, undo/redo, title, MCP, export. */
@@ -139,5 +141,89 @@ export function MobileSheet() {
         </div>
       </div>
     </section>
+  )
+}
+
+const buzz = () => { try { navigator.vibrate?.(8) } catch { /* unsupported */ } }
+
+/** CapCut-style contextual quick actions for the selected clip (mobile only). */
+export function ClipQuickBar() {
+  const project = useStudioStore((s) => s.project)
+  const selectedClipId = useStudioStore((s) => s.selectedClipId)
+  const time = useStudioStore((s) => s.time)
+  const updateProject = useStudioStore((s) => s.updateProject)
+  const setPanel = useStudioStore((s) => s.setPanel)
+  const setSheetOpen = useStudioStore((s) => s.setSheetOpen)
+  const notify = useStudioStore((s) => s.notify)
+  const clip = project.clips.find((c) => c.id === selectedClipId) || null
+  if (!clip) return null
+
+  const cycleSpeed = () => {
+    buzz()
+    const speeds = [0.5, 1, 1.5, 2]
+    const next = speeds[(speeds.indexOf(clip.speed || 1) + 1) % speeds.length] ?? 1
+    updateProject((p) => { const c = p.clips.find((x) => x.id === clip.id); if (c) c.speed = next }, `خێرایی کلێپ: ${next}×`)
+  }
+  const splitAt = () => {
+    buzz()
+    if (time <= clip.start + 0.15 || time >= clip.start + clip.duration - 0.15) {
+      notify('کاتی پەخش لەناو کلێپەکەدا نییە — پێشتر ڕەوان بکە')
+      return
+    }
+    updateProject((p) => {
+      const c = p.clips.find((x) => x.id === clip.id)
+      if (!c) return
+      const at = time - c.start
+      const second: Clip = {
+        ...c, id: uid('clip'), name: `${c.name} (بەش ٢)`, start: time,
+        duration: c.duration - at, trimStart: c.trimStart + at * c.speed,
+        transition: 'fade', keyframes: [],
+      }
+      c.duration = at
+      c.trimEnd = c.trimStart + at * c.speed
+      c.keyframes = c.keyframes.filter((k) => k.time < time)
+      p.clips.splice(p.clips.findIndex((x) => x.id === c.id) + 1, 0, second)
+    }, 'کلێپەکە دابەشکرا')
+  }
+  const duplicate = () => {
+    buzz()
+    updateProject((p) => {
+      const c = p.clips.find((x) => x.id === clip.id)
+      if (!c) return
+      p.clips.push({
+        ...c, id: uid('clip'), name: `${c.name} (کۆپی)`,
+        start: c.start + c.duration + 0.01,
+        keyframes: c.keyframes.map((k) => ({ ...k, id: uid('kf') })),
+      })
+      p.clips.sort((a, b) => a.start - b.start)
+    }, 'کلێپەکە کۆپی کرا')
+  }
+  const remove = () => {
+    buzz()
+    updateProject((p) => { p.clips = p.clips.filter((x) => x.id !== clip.id) }, 'کلێپەکە سڕایەوە')
+    useStudioStore.setState({ selectedClipId: null, selectedKeyframeId: null })
+  }
+
+  const actions: { label: string; Icon: (p: { className?: string }) => JSX.Element; onClick: () => void; danger?: boolean }[] = [
+    { label: 'دەستکاری', Icon: IconFilm, onClick: () => { buzz(); setPanel('clip'); setSheetOpen(true) } },
+    { label: 'دابەش', Icon: IconScissors, onClick: splitAt },
+    { label: 'کۆپی', Icon: IconCopy, onClick: duplicate },
+    { label: `خێرایی ${clip.speed || 1}×`, Icon: IconPlay, onClick: cycleSpeed },
+    { label: 'بسڕەوە', Icon: IconTrash, onClick: remove, danger: true },
+  ]
+
+  return (
+    <div className="z-20 shrink-0 border-t border-white/10 bg-plum2/70 backdrop-blur lg:hidden">
+      <div className="flex items-center gap-1.5 px-2.5 py-2">
+        <span className="max-w-[110px] shrink-0 truncate text-[11px] font-bold text-white/70">{clip.name}</span>
+        <div className="no-scrollbar flex flex-1 items-center gap-1.5 overflow-x-auto">
+          {actions.map(({ label, Icon, onClick, danger }) => (
+            <button key={label} onClick={onClick} className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition active:scale-95 ${danger ? 'border-red-400/40 bg-red-500/10 text-red-200' : 'border-white/15 bg-white/5 text-white/85'}`}>
+              <Icon className="h-3.5 w-3.5" />{label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
   )
 }
