@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Clip } from '../types'
 import { useRef } from 'react'
 import {
-  CAPTION_STYLES, DEFAULT_ADJUSTMENTS, DEMO_SCENES, EFFECTS, FILTERS, MASKS, MUSIC_OPTIONS, PRESETS,
+  CAPTION_STYLES, DEFAULT_ADJUSTMENTS, EFFECTS, FILTERS, MASKS, MUSIC_OPTIONS, PRESETS,
   TEXT_STYLES, TEXT_TEMPLATES, TRANSITIONS, buildCssFilter, clipValuesAt, filterById, uid,
 } from '../model/catalog'
 import { useStudioStore, type PanelTab } from '../store/useStudioStore'
@@ -82,7 +82,6 @@ export function MediaPanel() {
   const updateProject = useStudioStore((s) => s.updateProject)
   const selectClip = useStudioStore((s) => s.selectClip)
   const addMediaFiles = useStudioStore((s) => s.addMediaFiles)
-  const addDemoScene = useStudioStore((s) => s.addDemoScene)
   const fileRef = useRef<HTMLInputElement>(null)
   const mediaClips = project.clips.filter((c) => c.kind !== 'demo')
 
@@ -104,7 +103,7 @@ export function MediaPanel() {
         <h4 className="mb-2 flex items-center gap-1.5 text-sm font-extrabold"><IconImage className="h-4 w-4 text-violet-300" /> میدیای هێنراوەکان ({mediaClips.length})</h4>
         {mediaClips.length === 0 ? (
           <p className="rounded-xl bg-white/5 p-3 text-xs leading-relaxed text-white/55">
-            هێشتا فایلێک نەهێناوە. دیمۆ ئامادەکراوەکان لە خوارەوە دەتوانن دەستپێبکەن.
+            هێشتا فایلێک نەهێناوە. لە سەرەوە فایل هەڵبژێرە یان ڕابکێشە بۆ ناو ستۆدیۆکە.
           </p>
         ) : (
           <div className="grid grid-cols-2 gap-2">
@@ -136,23 +135,6 @@ export function MediaPanel() {
         )}
       </section>
 
-      <section>
-        <h4 className="mb-2 flex items-center gap-1.5 text-sm font-extrabold"><IconFilm className="h-4 w-4 text-amber2" /> دیمۆ ئامادەکراوەکان</h4>
-        <div className="grid grid-cols-2 gap-2">
-          {DEMO_SCENES.map((s) => (
-            <button key={s.id} onClick={() => addDemoScene(s.id, s.nameKu)}
-              className="group relative h-16 overflow-hidden rounded-xl text-right ring-1 ring-white/10 transition active:scale-95"
-              style={{ background: s.thumb }}>
-              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-2 pb-1.5 pt-5 text-[11px] font-extrabold text-white">
-                + {s.nameKu}
-              </span>
-            </button>
-          ))}
-        </div>
-        <p className="mt-2 text-[11px] leading-relaxed text-white/45">
-          دیمۆکان بە canvas دەکێشرێن لەناو وێبگەڕەکەدا — بێ هیچ فایلێک لەسەر مۆبایلەکەت دەتوانیت دەستکاری بکەیت و هەناردە بکەیت.
-        </p>
-      </section>
     </div>
   )
 }
@@ -335,7 +317,7 @@ export function ClipPanel() {
 
       {!clip ? (
         <p className="rounded-xl bg-white/5 p-3 text-xs leading-relaxed text-white/60">
-          هێشتا کلێپێک نییە. لە سەرەوە «هێنانی میدیا» بەکاربهێنە، یان لە هێڵی کاتیدا دیمۆی ئامادەکراو زیاد بکە.
+          هێشتا کلێپێک نییە. لە تابی «میدیا» فایل زیاد بکە یان لە هێڵی کاتییەوە ڕابکێشە.
         </p>
       ) : (
         <section className="space-y-2.5">

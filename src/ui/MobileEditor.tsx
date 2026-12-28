@@ -18,12 +18,6 @@ const TABS: { id: PanelTab; label: string; icon: typeof IconImage }[] = [
   { id: 'adjust', label: 'ڕێکخستن', icon: IconSliders },
 ]
 
-const DEMO_CYCLE = [
-  { scene: 'zagros-dawn', name: 'بەرەبەیان' },
-  { scene: 'zagros-sunset', name: 'ئێوارە' },
-  { scene: 'zagros-night', name: 'شەو' },
-] as const
-
 /**
  * The completely new phone editor screen (built from scratch):
  * slim top bar, big video stage, timeline, bottom-sheet panels,
@@ -40,17 +34,10 @@ export function MobileEditor({ onHome }: { onHome?: () => void }) {
   const setProjectsOpen = useStudioStore((s) => s.setProjectsOpen)
   const setExportOpen = useStudioStore((s) => s.setExportOpen)
   const setMcpOpen = useStudioStore((s) => s.setMcpOpen)
-  const addDemoScene = useStudioStore((s) => s.addDemoScene)
-  const clipCount = useStudioStore((s) => s.project.clips.length)
 
   const openTab = (id: PanelTab) => {
     setPanel(id)
     setSheetOpen(true)
-  }
-
-  const addDemo = () => {
-    const d = DEMO_CYCLE[clipCount % DEMO_CYCLE.length]
-    addDemoScene(d.scene, d.name)
   }
 
   const Panel = PANEL_COMPONENTS[tab]
@@ -93,9 +80,9 @@ export function MobileEditor({ onHome }: { onHome?: () => void }) {
           <IconBot className="h-[18px] w-[18px]" />
         </button>
         <button
-          onClick={addDemo}
+          onClick={() => openTab('media')}
           className="grad-bg grid h-9 w-9 place-items-center rounded-full text-white shadow-glow transition active:scale-90"
-          title="زیادکردنی دیمۆ"
+          title="زیادکردنی میدیا"
         >
           <IconPlus className="h-[18px] w-[18px]" />
         </button>

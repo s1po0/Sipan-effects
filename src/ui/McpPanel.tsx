@@ -123,7 +123,8 @@ export function McpPanel() {
     } finally { setBusy(false) }
   }
 
-  const pullFromMcp = async () => {
+  const pullFromMcp = async (confirmed = false) => {
+    if (!confirmed && !window.confirm('پڕۆژەی ستۆدیۆ دەگۆڕدرێت بەوەی لە MCPـدایە — دڵنیایت؟')) return
     setBusy(true)
     try {
       const res = await mcpCallTool('get_project', {})
@@ -140,6 +141,7 @@ export function McpPanel() {
 
   /** Demo agent script: a full Kurdish short built purely through MCP tools. */
   const runAgentDemo = async () => {
+    if (!window.confirm('ئەگێنت ڤیدیۆی نەورۆز دروست دەکات و پڕۆژەی ئێستات دەگۆڕێت — دڵنیایت؟ (پێشتر «بۆ MCP بنێرە»ە بکە بۆ پاراستنی کارەکەت)')) return
     setBusy(true)
     setLog([])
     const step = async (label: string, name: string, args: Record<string, unknown> = {}) => {
@@ -167,7 +169,7 @@ export function McpPanel() {
       await step('ستایلی کارائۆکە', 'set_caption_style', { style: 'karaoke' })
       await step('مارکەر لە کاتی غروب', 'add_marker', { time: 5, label: 'غروب' })
       await step('پشکنین', 'validate_project', {})
-      await pullFromMcp()
+      await pullFromMcp(true)
       addLog('✅ ئەیجێنت ڤیدیۆکەی تەواو کرد — ئێستا لە ستۆدیۆدا پەخشی بکە!')
       notify('AI agent ڤیدیۆی نەورۆزی دروستکرد 🎬')
     } catch (e) {

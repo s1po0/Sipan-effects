@@ -11,7 +11,6 @@ export function TopBar() {
   const redo = useStudioStore((s) => s.redo)
   const updateProject = useStudioStore((s) => s.updateProject)
   const loadProject = useStudioStore((s) => s.loadProject)
-  const resetDemo = useStudioStore((s) => s.resetDemo)
   const addMediaFiles = useStudioStore((s) => s.addMediaFiles)
   const setExportOpen = useStudioStore((s) => s.setExportOpen)
   const setProjectsOpen = useStudioStore((s) => s.setProjectsOpen)
@@ -78,7 +77,6 @@ export function TopBar() {
       </button>
       <button onClick={() => jsonRef.current?.click()} className="btn-icon hidden md:grid" title="هێنانی پڕۆژەی JSON"><IconDownload className="h-4 w-4 -scale-x-100" /></button>
       <button onClick={downloadJson} className="btn-icon hidden md:grid" title="داگیرساندنی پڕۆژە وەک JSON"><IconExport className="h-4 w-4" /></button>
-      <button onClick={resetDemo} className="btn-icon hidden lg:grid" title="بارکردنی دیمۆی زاگرۆس"><IconReset className="h-4 w-4" /></button>
       <button onClick={() => setProjectsOpen(true)} className="btn-icon" title="پڕۆژەکانم — پاشەکەوت و بارکردن"><IconFolder className="h-4 w-4" /></button>
       <button onClick={() => setShortcutsOpen(true)} className="btn-icon hidden sm:grid" title="کورتبڕەکانی کیبۆرد"><IconKeyboard className="h-4 w-4" /></button>
 

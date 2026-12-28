@@ -1,7 +1,7 @@
 import { projectDuration } from '../model/catalog'
 import { useStudioStore } from '../store/useStudioStore'
 import { McpPanel } from './McpPanel'
-import { IconBot, IconFilm, IconFolder, IconMountain, IconPlay, IconPlus, IconSave, IconTrash } from './Icons'
+import { IconBot, IconFilm, IconFolder, IconPlay, IconPlus, IconSave, IconTrash } from './Icons'
 
 const fmtDate = (iso: string) => {
   try { return new Date(iso).toLocaleString('ckb-IQ-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }) }
@@ -17,7 +17,6 @@ export function MobileHome({ onEnterEditor }: { onEnterEditor: () => void }) {
   const project = useStudioStore((s) => s.project)
   const savedProjects = useStudioStore((s) => s.savedProjects)
   const newBlankProject = useStudioStore((s) => s.newBlankProject)
-  const resetDemo = useStudioStore((s) => s.resetDemo)
   const loadSavedProject = useStudioStore((s) => s.loadSavedProject)
   const deleteSavedProject = useStudioStore((s) => s.deleteSavedProject)
   const saveProjectSnapshot = useStudioStore((s) => s.saveProjectSnapshot)
@@ -49,25 +48,19 @@ export function MobileHome({ onEnterEditor }: { onEnterEditor: () => void }) {
           </span>
         </button>
 
-        {/* new / demo */}
-        <div className="mt-3 grid grid-cols-2 gap-2.5">
-          <button
-            onClick={() => { newBlankProject(); onEnterEditor() }}
-            className="flex flex-col items-center gap-1.5 rounded-[22px] border border-white/15 bg-white/[.05] px-3 py-4 text-sm font-extrabold text-white transition active:scale-[.97]"
-          >
-            <IconPlus className="h-6 w-6 text-neon" />
-            پڕۆژەی نوێ
-            <span className="text-[11px] font-semibold text-white/50">دەستپێکە بە کۆلێکی بەتاڵ</span>
-          </button>
-          <button
-            onClick={() => { resetDemo(); onEnterEditor() }}
-            className="flex flex-col items-center gap-1.5 rounded-[22px] border border-white/15 bg-white/[.05] px-3 py-4 text-sm font-extrabold text-white transition active:scale-[.97]"
-          >
-            <IconMountain className="h-6 w-6 text-amber-300" />
-            دیمۆی زاگرۆس
-            <span className="text-[11px] font-semibold text-white/50">نموونەی ئامادە بۆ تاقیکردنەوە</span>
-          </button>
-        </div>
+        {/* new project */}
+        <button
+          onClick={() => { newBlankProject(); onEnterEditor() }}
+          className="mt-3 flex w-full items-center gap-3 rounded-[22px] border border-white/15 bg-white/[.05] p-4 text-right text-sm font-extrabold text-white transition active:scale-[.98]"
+        >
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-neon/15 text-neon">
+            <IconPlus className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-black">پڕۆژەی نوێ دروست بکە</span>
+            <span className="block text-[11px] font-semibold text-white/50">دەستپێکە بە کۆلێکی بەتاڵ و میدیای خۆت زیاد بکە</span>
+          </span>
+        </button>
 
         {/* save current */}
         <button

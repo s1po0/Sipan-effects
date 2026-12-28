@@ -29,7 +29,6 @@ export function MobileStage() {
   const endTransaction = useStudioStore((s) => s.endTransaction)
   const updateProjectRaw = useStudioStore((s) => s.updateProjectRaw)
   const updateProject = useStudioStore((s) => s.updateProject)
-  const resetDemo = useStudioStore((s) => s.resetDemo)
 
   const outerRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -243,10 +242,8 @@ export function MobileStage() {
               {!clip && (
                 <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(ellipse_at_center,#2b1745,#0b0714)] p-6 text-center">
                   <div>
-                    <p className="text-sm font-bold text-white/85">لێرەدا کلێپێک نییە — میدیا بهێنە یان دیمۆ باربکە</p>
-                    <button onClick={resetDemo} className="grad-bg mt-3 rounded-full px-4 py-1.5 text-xs font-bold text-white active:scale-95">
-                      بارکردنی دیمۆی زاگرۆس
-                    </button>
+                    <p className="text-sm font-bold text-white/85">لێرەدا کلێپێک نییە</p>
+                    <p className="mt-1 text-xs font-semibold text-white/55">لە تابی «میدیا»ـی خوارەوە فایل زیاد بکە بۆ دەستپێکردن</p>
                   </div>
                 </div>
               )}

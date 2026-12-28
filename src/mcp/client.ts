@@ -11,6 +11,7 @@
  */
 
 import { callTool, createSession, TOOLS, type McpSession } from '../../mcp-server/core.mjs'
+import { useStudioStore } from '../store/useStudioStore'
 
 export interface McpHealth {
   status: string
@@ -26,6 +27,7 @@ export interface McpHealth {
 let rpcId = 0
 let mode: 'remote' | 'embedded' | null = null
 let embeddedSession: McpSession | null = null
+let seededFor: string | null = null
 
 const TIMEOUT_MS = 3000
 
@@ -40,7 +42,16 @@ async function fetchTimeout(url: string, init: RequestInit = {}): Promise<Respon
 }
 
 function embedded(): McpSession {
-  if (!embeddedSession) embeddedSession = createSession()
+  // Seed from the CURRENT studio project (never the Zagros demo on its own):
+  // opening the MCP panel or pulling can then never replace the user's work
+  // with the demo. Re-seed only when a different project is loaded.
+  const current = useStudioStore.getState().project
+  const cid = current && typeof current.id === 'string' ? current.id : null
+  if (!embeddedSession || (cid !== null && seededFor !== cid)) {
+    const initial = current ? { project: JSON.parse(JSON.stringify(current)) } : null
+    embeddedSession = createSession(initial)
+    seededFor = cid
+  }
   mode = 'embedded'
   return embeddedSession
 }
