@@ -6,6 +6,9 @@
  *  2. The public deployment: https://sipan-effects.vercel.app/mcp
  *     (mcp-vercel/ on Vercel — external AI agents connect here).
  *  3. Same-origin `/api/mcp` (web deployment with the API alongside).
+ *  3b. On-device LAN server (Android): the native plugin listens on the
+ *     phone's Wi-Fi (port 8787) and forwards to the in-app handler —
+ *     external agents on the same Wi-Fi use http://<phone-ip>:8787/mcp.
  *  4. Embedded engine: the same pure-JS core (mcp-server/core.mjs) imported
  *     into the bundle and run in-process. This is what makes MCP WORK
  *     inside the Android APK, where no server can listen — the panel's
@@ -39,7 +42,7 @@ export function getCustomMcpUrl(): string {
 
 /** The link to hand to external AI agents (Claude/Cursor/etc.). */
 export function getMcpLink(): string {
-  return getCustomMcpUrl().trim() || DEFAULT_MCP_URL
+  return getCustomMcpUrl().trim() || lanMcpUrl.trim() || DEFAULT_MCP_URL
 }
 
 export function setCustomMcpUrl(url: string): void {
@@ -50,6 +53,14 @@ export function setCustomMcpUrl(url: string): void {
   mode = null
   activeRemote = null
 }
+
+/** On-device LAN server URL (Android plugin), e.g. http://192.168.1.5:8787/mcp */
+let lanMcpUrl = ''
+export function setLanMcpUrl(url: string): void {
+  lanMcpUrl = url.trim()
+  if (lanMcpUrl) { mode = null; activeRemote = null }
+}
+export function getLanMcpUrl(): string { return lanMcpUrl }
 
 interface RemoteTarget { health: string; rpc: string }
 
@@ -67,6 +78,8 @@ function candidates(): RemoteTarget[] {
   const list: RemoteTarget[] = []
   const custom = normalizeTarget(getCustomMcpUrl())
   if (custom) list.push(custom)
+  const lan = normalizeTarget(lanMcpUrl)
+  if (lan) list.push(lan)
   const def = normalizeTarget(DEFAULT_MCP_URL)
   if (def) list.push(def)
   list.push({ health: '/api/health', rpc: '/api/mcp' })

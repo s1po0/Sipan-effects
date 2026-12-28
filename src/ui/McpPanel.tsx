@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { normalizeProject } from '../model/catalog'
-import { getCustomMcpUrl, getMcpLink, mcpCallTool, mcpHealth, setCustomMcpUrl, type McpHealth } from '../mcp/client'
+import { getCustomMcpUrl, getLanMcpUrl, getMcpLink, mcpCallTool, mcpHealth, setCustomMcpUrl, setLanMcpUrl, type McpHealth } from '../mcp/client'
+import { startNativeServer, stopNativeServer } from '../mcp/nativeServer'
 import { useStudioStore } from '../store/useStudioStore'
 import { IconBot, IconClose, IconDownload, IconExport, IconMcp, IconReset } from './Icons'
 
@@ -59,10 +60,37 @@ export function McpPanel() {
   const [busy, setBusy] = useState(false)
   const [log, setLog] = useState<string[]>([])
   const [customUrl, setCustomUrl] = useState(() => getCustomMcpUrl())
+  const [lanUrl, setLanUrl] = useState(() => getLanMcpUrl())
+  const [lanBusy, setLanBusy] = useState(false)
   const liveRef = useRef(false)
   const lastRevision = useRef<number | undefined>(undefined)
 
   const addLog = (line: string) => setLog((l) => [line, ...l].slice(0, 14))
+
+  const toggleLanServer = async () => {
+    setLanBusy(true)
+    try {
+      if (lanUrl) {
+        await stopNativeServer()
+        setLanMcpUrl('')
+        setLanUrl('')
+        notify('سێرڤەری ناوخۆی LAN وەستێندرا')
+      } else {
+        const url = await startNativeServer()
+        if (url) {
+          setLanMcpUrl(url)
+          setLanUrl(url)
+          notify('سێرڤەری LAN دەستیپێکرد: ' + url)
+          addLog('LAN سێرڤەر: ' + url)
+        } else {
+          notify('سێرڤەری LAN لەم ڕێگایەدا بەردەست نییە (تەنیا لە ئەپەکەی ئەندرۆید کاردەکات)')
+        }
+      }
+      void refresh()
+    } finally {
+      setLanBusy(false)
+    }
+  }
 
   const refresh = useCallback(async () => {
     setStatus('checking')
@@ -234,11 +262,26 @@ export function McpPanel() {
             </button>
             <p className="leading-relaxed">
               ئەم لینکە لە MCP clientـەکاندا دابنێ (Claude Code / Cursor / Claude Desktop لە کۆمپیوتەر) بۆ ئەوەی agent پڕۆژەکەت کۆنترۆڵ بکات.
-              سێرڤەرەکە لە Vercel بڵاودەکرێتەوە لە <span dir="ltr" className="font-mono text-[11px] text-amber-100">sipan-effects.vercel.app</span> — پڕۆژەکە ئامادەیە لە Vercelـی تۆ، تەنیا پێویستە GitHub پەیوەست بکەی و Deploy بکەی بە Root Directory:
-              <span dir="ltr" className="font-mono text-[11px] text-amber-100"> mcp-vercel</span>.
+              ئاسانترین ڕێگا: سێرڤەری ناو مۆبایل لەسەرەوە هەڵبکە و لینکەکەی بدە بە agent — پێویست بە ئینتەرنێت نییە، تەنیا هەمان وایفای.
               یان لە کۆمپیوتەرەکەت <span dir="ltr" className="font-mono text-[11px] text-amber-100">npm run mcp</span> هەڵبکە و لینکە LANـەکە لە خانەی خوارەوە دابنێ.
-              هەتا سێرڤەری دەرەکی پەیوەست نەبێت، بزوێنەری ناوخۆی ئەپەکە لەناو مۆبایلەکەدا کاردەکات.
+              هەتا سێرڤەری دەرەکی پەیوەست نەبێت، بزوێنەری ناوخۆی ئەپەکە لەناو مۆبایلەکەدا کاردەکات (push/pull).
             </p>
+            <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold">سێرڤەری ناو مۆبایل (LAN)</p>
+                <button onClick={() => void toggleLanServer()} disabled={lanBusy} className="shrink-0 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-black text-plum active:scale-95 disabled:opacity-50">
+                  {lanBusy ? '…' : lanUrl ? 'وەستاندن' : 'دەستپێکردن'}
+                </button>
+              </div>
+              {lanUrl ? (
+                <p className="mt-1.5 leading-relaxed">
+                  سێرڤەرەکە لەسەر هەمان وایفای کاردەکات. ئەم لینکە بدە بە agent لە کۆمپیوتەرەکەت (Claude Code / Cursor):
+                  <span dir="ltr" className="mt-1 block whitespace-pre-wrap break-all rounded-lg bg-black/50 px-2 py-1.5 font-mono text-[11px] text-amber-100">{lanUrl}</span>
+                </p>
+              ) : (
+                <p className="mt-1 leading-relaxed text-white/60">بێ وایفایەکەت هەڵبکە، ئیتر agent لە کۆمپیوتەر دەتوانێت پەیوەستبێت بە پڕۆژەکەت ڕاستەوخۆ لەسەر مۆبایلەکە.</p>
+              )}
+            </div>
             <form
               onSubmit={(e) => { e.preventDefault(); setCustomMcpUrl(customUrl); void refresh(); notify(customUrl.trim() ? 'لینکی تایبەت پاشەکەوتکرا' : 'لینکی تایبەت لابرا — دەگەڕێتەوە بۆ لینکی گشتی') }}
               className="flex gap-1.5"
