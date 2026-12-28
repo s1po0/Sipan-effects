@@ -1,13 +1,15 @@
 /** Minimal MCP client for the Sipan Effects studio.
  *
- * Two transports, remote first:
- *  1. Remote Streamable-HTTP `/api/mcp` (Vercel deployment or the local
- *     `npm run mcp` server behind the Vite proxy) — external AI agents
- *     (Claude/Cursor/…) drive the project over the network.
- *  2. Embedded engine: the same pure-JS core (mcp-server/core.mjs) imported
+ * Transports, in priority order:
+ *  1. Your own MCP link (set in the MCP panel — e.g. your PC running
+ *     `npm run mcp` on the LAN, or your own Vercel deployment).
+ *  2. The public deployment: https://sipan-effects.vercel.app/mcp
+ *     (mcp-vercel/ on Vercel — external AI agents connect here).
+ *  3. Same-origin `/api/mcp` (web deployment with the API alongside).
+ *  4. Embedded engine: the same pure-JS core (mcp-server/core.mjs) imported
  *     into the bundle and run in-process. This is what makes MCP WORK
  *     inside the Android APK, where no server can listen — the panel's
- *     demo / push / pull / live-sync all function on-device.
+ *     push / pull / live-sync all function on-device.
  */
 
 import { callTool, createSession, TOOLS, type McpSession } from '../../mcp-server/core.mjs'
@@ -21,15 +23,63 @@ export interface McpHealth {
   project_name?: string
   /** Which transport answered: remote HTTP server or the on-device engine. */
   mode?: 'remote' | 'embedded'
+  /** RPC endpoint that answered, when remote. */
+  endpoint?: string
   [k: string]: unknown
+}
+
+/** Public MCP endpoint (deploy mcp-vercel/ on Vercel to make it live). */
+export const DEFAULT_MCP_URL = 'https://sipan-effects.vercel.app/mcp'
+
+const MCP_URL_KEY = 'sipan-effects:mcp-url'
+
+export function getCustomMcpUrl(): string {
+  try { return localStorage.getItem(MCP_URL_KEY) || '' } catch { return '' }
+}
+
+/** The link to hand to external AI agents (Claude/Cursor/etc.). */
+export function getMcpLink(): string {
+  return getCustomMcpUrl().trim() || DEFAULT_MCP_URL
+}
+
+export function setCustomMcpUrl(url: string): void {
+  try {
+    if (url.trim()) localStorage.setItem(MCP_URL_KEY, url.trim())
+    else localStorage.removeItem(MCP_URL_KEY)
+  } catch { /* storage unavailable */ }
+  mode = null
+  activeRemote = null
+}
+
+interface RemoteTarget { health: string; rpc: string }
+
+function normalizeTarget(raw: string): RemoteTarget | null {
+  const base = raw.trim().replace(/\/+$/, '')
+  if (!base) return null
+  try {
+    const u = new URL(base)
+    if (u.pathname.endsWith('/mcp')) return { rpc: base, health: `${u.origin}/health` }
+    return { rpc: `${base}/mcp`, health: `${base}/health` }
+  } catch { return null }
+}
+
+function candidates(): RemoteTarget[] {
+  const list: RemoteTarget[] = []
+  const custom = normalizeTarget(getCustomMcpUrl())
+  if (custom) list.push(custom)
+  const def = normalizeTarget(DEFAULT_MCP_URL)
+  if (def) list.push(def)
+  list.push({ health: '/api/health', rpc: '/api/mcp' })
+  return list
 }
 
 let rpcId = 0
 let mode: 'remote' | 'embedded' | null = null
+let activeRemote: RemoteTarget | null = null
 let embeddedSession: McpSession | null = null
 let seededFor: string | null = null
 
-const TIMEOUT_MS = 3000
+const TIMEOUT_MS = 2500
 
 async function fetchTimeout(url: string, init: RequestInit = {}): Promise<Response> {
   const controller = new AbortController()
@@ -57,29 +107,32 @@ function embedded(): McpSession {
 }
 
 export async function mcpHealth(): Promise<McpHealth> {
-  try {
-    const r = await fetchTimeout('/api/health', { headers: { Accept: 'application/json' } })
-    if (!r.ok) throw new Error(`HTTP ${r.status}`)
-    const h = (await r.json()) as McpHealth
-    if (!h || typeof h !== 'object' || (!h.server && !h.status)) throw new Error('bad health response')
-    mode = 'remote'
-    return { ...h, mode: 'remote' }
-  } catch {
-    const s = embedded()
-    return {
-      status: 'ok',
-      server: 'sipan-effects-embedded',
-      mode: 'embedded',
-      revision: typeof s.project?.revision === 'number' ? s.project.revision : 0,
-      project_name: typeof s.project?.name === 'string' ? s.project.name : '',
-      tools: TOOLS.map((t) => t.name),
-    }
+  for (const target of candidates()) {
+    try {
+      const r = await fetchTimeout(target.health, { headers: { Accept: 'application/json' } })
+      if (!r.ok) continue
+      const h = (await r.json()) as McpHealth
+      if (!h || typeof h !== 'object' || (!h.server && !h.status)) continue
+      mode = 'remote'
+      activeRemote = target
+      return { ...h, mode: 'remote', endpoint: target.rpc }
+    } catch { /* try the next candidate */ }
+  }
+  const s = embedded()
+  return {
+    status: 'ok',
+    server: 'sipan-effects-embedded',
+    mode: 'embedded',
+    revision: typeof s.project?.revision === 'number' ? s.project.revision : 0,
+    project_name: typeof s.project?.name === 'string' ? s.project.name : '',
+    tools: TOOLS.map((t) => t.name),
   }
 }
 
 async function rpc(method: string, params: Record<string, unknown> = {}): Promise<any> {
   const id = ++rpcId
-  const r = await fetchTimeout('/api/mcp', {
+  const url = activeRemote?.rpc ?? '/api/mcp'
+  const r = await fetchTimeout(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
     body: JSON.stringify({ jsonrpc: '2.0', id, method, params }),

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { normalizeProject } from '../model/catalog'
-import { mcpCallTool, mcpHealth, type McpHealth } from '../mcp/client'
+import { getCustomMcpUrl, getMcpLink, mcpCallTool, mcpHealth, setCustomMcpUrl, type McpHealth } from '../mcp/client'
 import { useStudioStore } from '../store/useStudioStore'
 import { IconBot, IconClose, IconDownload, IconExport, IconMcp, IconReset } from './Icons'
 
@@ -58,6 +58,7 @@ export function McpPanel() {
   const [live, setLive] = useState(false)
   const [busy, setBusy] = useState(false)
   const [log, setLog] = useState<string[]>([])
+  const [customUrl, setCustomUrl] = useState(() => getCustomMcpUrl())
   const liveRef = useRef(false)
   const lastRevision = useRef<number | undefined>(undefined)
 
@@ -140,9 +141,7 @@ export function McpPanel() {
 
 
   if (!open) return null
-  const endpoint = health?.mode === 'embedded'
-    ? 'ناوخۆییە (embedded) — لە APKدا ئەپەکە خۆی بزوێنەری MCPـی هەڵدەگرێت'
-    : typeof window !== 'undefined' ? `${window.location.origin}/api/mcp` : '/api/mcp'
+  const endpoint = getMcpLink()
 
   return (
     <div className="fixed inset-0 z-50 flex" dir="rtl">
@@ -223,8 +222,30 @@ export function McpPanel() {
 
           <section className="space-y-2 text-xs leading-relaxed text-white/65">
             <h4 className="text-sm font-extrabold text-white">بەستنەوەی Claude / Cursor / هەر MCP clientـێک</h4>
-            <p>HTTP (لەم دوایینەوە):</p>
+            <p className="font-bold text-white/75">لینکی MCP:</p>
             <code className="block break-all rounded-lg bg-black/50 px-3 py-2 font-mono text-[10.5px] text-amber-100" dir="ltr">{endpoint}</code>
+            <button
+              onClick={() => {
+                navigator.clipboard?.writeText(endpoint).then(() => notify('لینکی MCP کۆپی کرا')).catch(() => undefined)
+              }}
+              className="chip"
+            >
+              کۆپیکردنی لینکی MCP
+            </button>
+            <p className="leading-relaxed">
+              ئەم لینکە لە MCP clientـەکاندا دابنێ (Claude Code / Cursor / Claude Desktop لە کۆمپیوتەر) بۆ ئەوەی agent پڕۆژەکەت کۆنترۆڵ بکات.
+              سێرڤەرەکە لە Vercel بڵاودەکرێتەوە لە <span dir="ltr" className="font-mono text-[11px] text-amber-100">sipan-effects.vercel.app</span> — پڕۆژەکە ئامادەیە لە Vercelـی تۆ، تەنیا پێویستە GitHub پەیوەست بکەی و Deploy بکەی بە Root Directory:
+              <span dir="ltr" className="font-mono text-[11px] text-amber-100"> mcp-vercel</span>.
+              یان لە کۆمپیوتەرەکەت <span dir="ltr" className="font-mono text-[11px] text-amber-100">npm run mcp</span> هەڵبکە و لینکە LANـەکە لە خانەی خوارەوە دابنێ.
+              هەتا سێرڤەری دەرەکی پەیوەست نەبێت، بزوێنەری ناوخۆی ئەپەکە لەناو مۆبایلەکەدا کاردەکات.
+            </p>
+            <form
+              onSubmit={(e) => { e.preventDefault(); setCustomMcpUrl(customUrl); void refresh(); notify(customUrl.trim() ? 'لینکی تایبەت پاشەکەوتکرا' : 'لینکی تایبەت لابرا — دەگەڕێتەوە بۆ لینکی گشتی') }}
+              className="flex gap-1.5"
+            >
+              <input value={customUrl} onChange={(e) => setCustomUrl(e.target.value)} dir="ltr" className="field min-w-0 flex-1 font-mono text-[11px]" placeholder="http://192.168.1.10:8787/mcp" />
+              <button type="submit" className="shrink-0 rounded-xl bg-white px-3 text-xs font-black text-plum active:scale-95">پاشەکەوت</button>
+            </form>
             <p>_stdio (Claude Desktop / Claude Code):</p>
             <code className="block whitespace-pre rounded-lg bg-black/50 px-3 py-2 font-mono text-[10.5px] text-amber-100" dir="ltr">{`{
   "mcpServers": {
@@ -234,14 +255,6 @@ export function McpPanel() {
     }
   }
 }`}</code>
-            <button
-              onClick={() => {
-                navigator.clipboard?.writeText(endpoint).then(() => notify('ناڕاستەوانەکە کۆپی کرا')).catch(() => undefined)
-              }}
-              className="chip"
-            >
-              کۆپیکردنی ناڕاستەوانەی HTTP
-            </button>
           </section>
         </div>
       </aside>
