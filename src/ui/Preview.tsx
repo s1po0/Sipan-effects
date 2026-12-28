@@ -375,12 +375,12 @@ export function Preview() {
   const visibleCaption = project.tracks.captions === false ? null : caption
 
   // Direct manipulation: drag the clip on the stage to move it, drag a text to reposition it.
-  const dragRef = useRef<{ kind: 'clip' | 'text'; id: string; startX: number; startY: number; origX: number; origY: number; w: number; h: number; moved: boolean } | null>(null)
+  const dragRef = useRef<{ kind: 'clip' | 'text'; id: string; startX: number; startY: number; origX: number; origY: number; w: number; h: number; moved: boolean; wasPlaying: boolean } | null>(null)
   const stageDragDown = (kind: 'clip' | 'text', id: string, origX: number, origY: number) => (e: React.PointerEvent) => {
     e.stopPropagation()
     ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
-    dragRef.current = { kind, id, startX: e.clientX, startY: e.clientY, origX, origY, w: Math.max(1, r.width), h: Math.max(1, r.height), moved: false }
+    dragRef.current = { kind, id, startX: e.clientX, startY: e.clientY, origX, origY, w: Math.max(1, r.width), h: Math.max(1, r.height), moved: false, wasPlaying: playing }
     if (kind === 'clip') { selectClip(id); setPlaying(false); setRate(1) } else { selectText(id) }
   }
   const stageDragMove = (e: React.PointerEvent) => {
@@ -398,7 +398,14 @@ export function Preview() {
     }
   }
   const stageDragUp = () => {
-    if (dragRef.current?.moved) endTransaction()
+    const d = dragRef.current
+    if (d?.moved) endTransaction()
+    else if (d?.kind === 'clip') {
+      // Tap on the stage (no drag) toggles playback — CapCut-style.
+      if (!d.wasPlaying && time >= duration - 0.05) setTime(0)
+      setPlaying(!d.wasPlaying)
+      if (!d.wasPlaying) setRate(1)
+    }
     dragRef.current = null
   }
 
@@ -576,6 +583,13 @@ export function Preview() {
           {/* quick actions rail (mobile, CapCut-style) */}
           <div className="absolute right-2 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-2 lg:hidden">
             <button
+              onClick={() => { const el = outerRef.current; if (el?.requestFullscreen) void el.requestFullscreen().catch(() => undefined) }}
+              className="glass grid h-10 w-10 place-items-center rounded-full text-white/85 transition active:scale-90"
+              title="پڕ شاشە"
+            >
+              <IconFullscreen className="h-5 w-5" />
+            </button>
+            <button
               onClick={() => updateProject((p) => {
                 const modes: [number, number][] = [[1920, 1080], [1080, 1920], [1080, 1080]]
                 const cur = modes.findIndex(([w, h]) => w === p.width && h === p.height)
@@ -607,6 +621,14 @@ export function Preview() {
             )}
           </div>
 
+          {/* mobile timecode + progress (transport bar lives on desktop) */}
+          <div className="pointer-events-none absolute bottom-2 left-2 z-20 rounded-full bg-black/55 px-2.5 py-1 font-mono text-[10px] tabular-nums text-white/90 backdrop-blur-sm lg:hidden" dir="ltr">
+            {fmt(time)} / {fmt(duration)}
+          </div>
+          <div className="absolute inset-x-0 bottom-0 z-20 h-[3px] bg-white/10 lg:hidden" dir="ltr">
+            <div className="grad-bg h-full" style={{ width: `${duration > 0 ? Math.min(100, (time / duration) * 100) : 0}%` }} />
+          </div>
+
           {!playing && clip && (
             <button
               onClick={() => { if (time >= duration - 0.05) setTime(0); setPlaying(true) }}
@@ -633,7 +655,7 @@ export function Preview() {
       </div>
 
       {/* transport */}
-      <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-3 pb-2 pt-1">
+      <div className="mx-auto hidden w-full max-w-3xl items-center gap-2 px-3 pb-2 pt-1 lg:flex">
         <button
           onClick={() => { if (playing) setPlaying(false); else { if (time >= duration - 0.05) setTime(0); setPlaying(true) } }}
           className="grad-bg grid h-11 w-11 shrink-0 place-items-center rounded-full text-white shadow-glow transition active:scale-90"

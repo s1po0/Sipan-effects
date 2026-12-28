@@ -22,14 +22,14 @@ export function MobileTopBar() {
 
   return (
     <header className="z-30 flex shrink-0 items-center gap-1 border-b border-white/10 bg-plum/90 px-2 pb-2 pt-[max(8px,env(safe-area-inset-top))] backdrop-blur">
-      <button onClick={() => setProjectsOpen(true)} className="btn-icon !h-10 !w-10" title="پڕۆژەکانم"><IconFolder className="h-5 w-5" /></button>
-      <button onClick={undo} disabled={!past.length} className="btn-icon !h-10 !w-10" title="پاشەگەڕانەوە"><IconUndo className="h-5 w-5" /></button>
-      <button onClick={redo} disabled={!future.length} className="btn-icon !h-10 !w-10" title="پێشەڕۆ"><IconRedo className="h-5 w-5" /></button>
+      <button onClick={() => setProjectsOpen(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-white/85 transition hover:bg-white/10 active:bg-white/15 active:scale-95 disabled:pointer-events-none disabled:opacity-30" title="پڕۆژەکانم"><IconFolder className="h-5 w-5" /></button>
+      <button onClick={undo} disabled={!past.length} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-white/85 transition hover:bg-white/10 active:bg-white/15 active:scale-95 disabled:pointer-events-none disabled:opacity-30" title="پاشەگەڕانەوە"><IconUndo className="h-5 w-5" /></button>
+      <button onClick={redo} disabled={!future.length} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-white/85 transition hover:bg-white/10 active:bg-white/15 active:scale-95 disabled:pointer-events-none disabled:opacity-30" title="پێشەڕۆ"><IconRedo className="h-5 w-5" /></button>
       <div className="min-w-0 flex-1 px-1 text-center leading-tight">
         <p className="truncate text-[13px] font-extrabold text-white/85">{project.name}</p>
         <p className="text-[9px] font-bold text-white/35">سیپان ئیفێکتس</p>
       </div>
-      <button onClick={() => setMcpOpen(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-teal-300/40 bg-teal-400/10 text-teal-100 transition active:scale-95" title="MCP — کۆنترۆڵی AI">
+      <button onClick={() => setMcpOpen(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-teal-200 transition hover:bg-teal-400/15 active:scale-95" title="MCP — کۆنترۆڵی AI">
         <IconBot className="h-5 w-5" />
       </button>
       <button onClick={() => setExportOpen(true)} disabled={exportProgress !== null} className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-black text-plum shadow transition active:scale-95 disabled:opacity-50">
@@ -62,11 +62,16 @@ export function MobileDock() {
   const setSheetOpen = useStudioStore((s) => s.setSheetOpen)
   const setMcpOpen = useStudioStore((s) => s.setMcpOpen)
 
+  const hasSelection = useStudioStore((s) => !!s.selectedClipId || !!s.selectedTextId || !!s.selectedCaptionId)
+
   const onTool = (id: DockTool) => {
     if (id === 'mcp') { setMcpOpen(true); return }
     if (sheetOpen && panel === id) setSheetOpen(false)
     else { setPanel(id); setSheetOpen(true) }
   }
+
+  // While something is selected the dock swaps to its contextual bar (ClipQuickBar).
+  if (hasSelection) return null
 
   return (
     <nav className="z-30 shrink-0 border-t border-white/10 bg-plum/95 pb-[max(6px,env(safe-area-inset-bottom))] backdrop-blur lg:hidden" aria-label="ئامرازەکانی دەستکاری">
@@ -146,80 +151,136 @@ export function MobileSheet() {
 
 const buzz = () => { try { navigator.vibrate?.(8) } catch { /* unsupported */ } }
 
-/** CapCut-style contextual quick actions for the selected clip (mobile only). */
+/** CapCut-style contextual toolbar: replaces the dock while a clip/text/caption is selected (mobile only). */
 export function ClipQuickBar() {
   const project = useStudioStore((s) => s.project)
   const selectedClipId = useStudioStore((s) => s.selectedClipId)
+  const selectedTextId = useStudioStore((s) => s.selectedTextId)
+  const selectedCaptionId = useStudioStore((s) => s.selectedCaptionId)
   const time = useStudioStore((s) => s.time)
   const updateProject = useStudioStore((s) => s.updateProject)
   const setPanel = useStudioStore((s) => s.setPanel)
   const setSheetOpen = useStudioStore((s) => s.setSheetOpen)
   const notify = useStudioStore((s) => s.notify)
+
   const clip = project.clips.find((c) => c.id === selectedClipId) || null
-  if (!clip) return null
+  const text = project.texts.find((t) => t.id === selectedTextId) || null
+  const caption = project.captions.find((c) => c.id === selectedCaptionId) || null
+  if (!clip && !text && !caption) return null
 
-  const cycleSpeed = () => {
-    buzz()
-    const speeds = [0.5, 1, 1.5, 2]
-    const next = speeds[(speeds.indexOf(clip.speed || 1) + 1) % speeds.length] ?? 1
-    updateProject((p) => { const c = p.clips.find((x) => x.id === clip.id); if (c) c.speed = next }, `خێرایی کلێپ: ${next}×`)
-  }
-  const splitAt = () => {
-    buzz()
-    if (time <= clip.start + 0.15 || time >= clip.start + clip.duration - 0.15) {
-      notify('کاتی پەخش لەناو کلێپەکەدا نییە — پێشتر ڕەوان بکە')
-      return
-    }
-    updateProject((p) => {
-      const c = p.clips.find((x) => x.id === clip.id)
-      if (!c) return
-      const at = time - c.start
-      const second: Clip = {
-        ...c, id: uid('clip'), name: `${c.name} (بەش ٢)`, start: time,
-        duration: c.duration - at, trimStart: c.trimStart + at * c.speed,
-        transition: 'fade', keyframes: [],
-      }
-      c.duration = at
-      c.trimEnd = c.trimStart + at * c.speed
-      c.keyframes = c.keyframes.filter((k) => k.time < time)
-      p.clips.splice(p.clips.findIndex((x) => x.id === c.id) + 1, 0, second)
-    }, 'کلێپەکە دابەشکرا')
-  }
-  const duplicate = () => {
-    buzz()
-    updateProject((p) => {
-      const c = p.clips.find((x) => x.id === clip.id)
-      if (!c) return
-      p.clips.push({
-        ...c, id: uid('clip'), name: `${c.name} (کۆپی)`,
-        start: c.start + c.duration + 0.01,
-        keyframes: c.keyframes.map((k) => ({ ...k, id: uid('kf') })),
-      })
-      p.clips.sort((a, b) => a.start - b.start)
-    }, 'کلێپەکە کۆپی کرا')
-  }
-  const remove = () => {
-    buzz()
-    updateProject((p) => { p.clips = p.clips.filter((x) => x.id !== clip.id) }, 'کلێپەکە سڕایەوە')
-    useStudioStore.setState({ selectedClipId: null, selectedKeyframeId: null })
-  }
+  type Act = { label: string; Icon: (p: { className?: string }) => JSX.Element; onClick: () => void; danger?: boolean }
+  const clearSel = () => useStudioStore.setState({ selectedClipId: null, selectedTextId: null, selectedCaptionId: null, selectedKeyframeId: null })
+  const actions: Act[] = []
+  let name = ''
 
-  const actions: { label: string; Icon: (p: { className?: string }) => JSX.Element; onClick: () => void; danger?: boolean }[] = [
-    { label: 'دەستکاری', Icon: IconFilm, onClick: () => { buzz(); setPanel('clip'); setSheetOpen(true) } },
-    { label: 'دابەش', Icon: IconScissors, onClick: splitAt },
-    { label: 'کۆپی', Icon: IconCopy, onClick: duplicate },
-    { label: `خێرایی ${clip.speed || 1}×`, Icon: IconPlay, onClick: cycleSpeed },
-    { label: 'بسڕەوە', Icon: IconTrash, onClick: remove, danger: true },
-  ]
+  if (clip) {
+    name = clip.name
+    const c = clip
+    actions.push(
+      { label: 'دەستکاری', Icon: IconFilm, onClick: () => { buzz(); setPanel('clip'); setSheetOpen(true) } },
+      {
+        label: 'دابەش', Icon: IconScissors, onClick: () => {
+          buzz()
+          if (time <= c.start + 0.15 || time >= c.start + c.duration - 0.15) { notify('کاتی پەخش لەناو کلێپەکەدا نییە — پێشتر ڕەوان بکە'); return }
+          updateProject((p) => {
+            const cc = p.clips.find((x) => x.id === c.id)
+            if (!cc) return
+            const at = time - cc.start
+            const second: Clip = {
+              ...cc, id: uid('clip'), name: `${cc.name} (بەش ٢)`, start: time,
+              duration: cc.duration - at, trimStart: cc.trimStart + at * cc.speed,
+              transition: 'fade', keyframes: [],
+            }
+            cc.duration = at
+            cc.trimEnd = cc.trimStart + at * cc.speed
+            cc.keyframes = cc.keyframes.filter((k) => k.time < time)
+            p.clips.splice(p.clips.findIndex((x) => x.id === cc.id) + 1, 0, second)
+          }, 'کلێپەکە دابەشکرا')
+        },
+      },
+      {
+        label: 'کۆپی', Icon: IconCopy, onClick: () => {
+          buzz()
+          updateProject((p) => {
+            const cc = p.clips.find((x) => x.id === c.id)
+            if (!cc) return
+            p.clips.push({
+              ...cc, id: uid('clip'), name: `${cc.name} (کۆپی)`,
+              start: cc.start + cc.duration + 0.01,
+              keyframes: cc.keyframes.map((k) => ({ ...k, id: uid('kf') })),
+            })
+            p.clips.sort((a, b) => a.start - b.start)
+          }, 'کلێپەکە کۆپی کرا')
+        },
+      },
+      {
+        label: `خێرایی ${c.speed || 1}×`, Icon: IconPlay, onClick: () => {
+          buzz()
+          const speeds = [0.5, 1, 1.5, 2]
+          const next = speeds[(speeds.indexOf(c.speed || 1) + 1) % speeds.length] ?? 1
+          updateProject((p) => { const cc = p.clips.find((x) => x.id === c.id); if (cc) cc.speed = next }, `خێرایی کلێپ: ${next}×`)
+        },
+      },
+      {
+        label: 'بسڕەوە', Icon: IconTrash, danger: true, onClick: () => {
+          buzz()
+          updateProject((p) => { p.clips = p.clips.filter((x) => x.id !== c.id) }, 'کلێپەکە سڕایەوە')
+          clearSel()
+        },
+      },
+    )
+  } else if (text) {
+    name = text.content
+    const t = text
+    actions.push(
+      { label: 'دەستکاری', Icon: IconText, onClick: () => { buzz(); setPanel('text'); setSheetOpen(true) } },
+      {
+        label: 'کۆپی', Icon: IconCopy, onClick: () => {
+          buzz()
+          updateProject((p) => {
+            const src = p.texts.find((x) => x.id === t.id)
+            if (!src) return
+            p.texts.push({ ...src, id: uid('text'), start: src.start + src.duration + 0.01 })
+          }, 'دەقەکە کۆپی کرا')
+        },
+      },
+      {
+        label: 'بسڕەوە', Icon: IconTrash, danger: true, onClick: () => {
+          buzz()
+          updateProject((p) => { p.texts = p.texts.filter((x) => x.id !== t.id) }, 'دەقەکە سڕایەوە')
+          clearSel()
+        },
+      },
+    )
+  } else if (caption) {
+    name = caption.text
+    const cp = caption
+    actions.push(
+      { label: 'دەستکاری', Icon: IconCaption, onClick: () => { buzz(); setPanel('captions'); setSheetOpen(true) } },
+      {
+        label: 'بسڕەوە', Icon: IconTrash, danger: true, onClick: () => {
+          buzz()
+          updateProject((p) => { p.captions = p.captions.filter((x) => x.id !== cp.id) }, 'ژێرنووسەکە سڕایەوە')
+          clearSel()
+        },
+      },
+    )
+  }
 
   return (
-    <div className="z-20 shrink-0 border-t border-white/10 bg-plum2/70 backdrop-blur lg:hidden">
-      <div className="flex items-center gap-1.5 px-2.5 py-2">
-        <span className="max-w-[110px] shrink-0 truncate text-[11px] font-bold text-white/70">{clip.name}</span>
-        <div className="no-scrollbar flex flex-1 items-center gap-1.5 overflow-x-auto">
+    <div className="z-20 shrink-0 border-t border-white/10 bg-plum2/80 backdrop-blur lg:hidden">
+      <div className="flex items-stretch gap-1.5 px-2.5 py-2">
+        <div className="flex w-[62px] shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden">
+          <span className="w-full truncate text-center text-[11px] font-extrabold leading-tight text-white/85">{name}</span>
+          <span className="text-[9px] font-bold text-white/40">هەڵبژێردراوە</span>
+        </div>
+        <div className="no-scrollbar flex flex-1 items-stretch gap-0.5 overflow-x-auto">
           {actions.map(({ label, Icon, onClick, danger }) => (
-            <button key={label} onClick={onClick} className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition active:scale-95 ${danger ? 'border-red-400/40 bg-red-500/10 text-red-200' : 'border-white/15 bg-white/5 text-white/85'}`}>
-              <Icon className="h-3.5 w-3.5" />{label}
+            <button key={label} onClick={onClick} className="flex w-[60px] shrink-0 flex-col items-center gap-1 rounded-2xl py-1 transition active:scale-95">
+              <span className={`grid h-8 w-12 place-items-center rounded-full ${danger ? 'bg-red-500/15 text-red-300' : 'text-white/75'}`}>
+                <Icon className="h-[20px] w-[20px]" />
+              </span>
+              <span className={`whitespace-nowrap text-[10px] font-bold leading-none ${danger ? 'text-red-300' : 'text-white/60'}`}>{label}</span>
             </button>
           ))}
         </div>

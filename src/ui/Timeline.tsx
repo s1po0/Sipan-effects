@@ -74,6 +74,59 @@ export function Timeline() {
     setTime(Math.max(0, Math.min(duration, x / pps)))
   }
 
+  // Touch gestures on the track area: one-finger pan (scroll), two-finger pinch
+  // zoom (keeps the time at the viewport centre stable), tap empty space to deselect.
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>())
+  const panRef = useRef<{ startX: number; startScroll: number; moved: boolean } | null>(null)
+  const pinchRef = useRef<{ d0: number; pps0: number } | null>(null)
+
+  const trackDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = trackAreaRef.current
+    if (!el) return
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (e.pointerType === 'touch') {
+      try { el.setPointerCapture(e.pointerId) } catch { /* noop */ }
+      if (pointersRef.current.size === 2) {
+        const pts = [...pointersRef.current.values()]
+        pinchRef.current = { d0: Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)), pps0: pps }
+        panRef.current = null
+      } else if (pointersRef.current.size === 1) {
+        panRef.current = { startX: e.clientX, startScroll: el.scrollLeft, moved: false }
+      }
+      return
+    }
+    seekFromEvent(e)
+    useStudioStore.setState({ selectedClipId: null, selectedTextId: null, selectedCaptionId: null, selectedKeyframeId: null })
+  }
+  const trackMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = trackAreaRef.current
+    if (!el || !pointersRef.current.has(e.pointerId)) return
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (pinchRef.current && pointersRef.current.size === 2) {
+      const pts = [...pointersRef.current.values()]
+      const d = Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y))
+      const newPps = Math.min(120, Math.max(8, (pinchRef.current.pps0 * d) / pinchRef.current.d0))
+      const tCenter = (el.scrollLeft + el.clientWidth / 2) / pps
+      setZoomPps(newPps)
+      requestAnimationFrame(() => { el.scrollLeft = Math.max(0, tCenter * newPps - el.clientWidth / 2) })
+      return
+    }
+    const pan = panRef.current
+    if (pan && pointersRef.current.size === 1) {
+      const dx = e.clientX - pan.startX
+      if (Math.abs(dx) > 4) pan.moved = true
+      if (pan.moved) el.scrollLeft = pan.startScroll - dx
+    }
+  }
+  const trackUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const had = pointersRef.current.delete(e.pointerId)
+    const pan = panRef.current
+    if (had && pan && !pan.moved && pointersRef.current.size === 0 && e.type === 'pointerup') {
+      useStudioStore.setState({ selectedClipId: null, selectedTextId: null, selectedCaptionId: null, selectedKeyframeId: null })
+    }
+    if (pointersRef.current.size === 0) { panRef.current = null; pinchRef.current = null }
+  }
+
   const snapTime = (raw: number, kind: DragKind, selfId: string): number => {
     if (!snapEnabled) return raw
     const st = useStudioStore.getState()
@@ -217,7 +270,7 @@ export function Timeline() {
 
   return (
     <div className="shrink-0 select-none border-t border-white/10 bg-plum/70 px-2 pb-2 pt-1.5 backdrop-blur sm:px-3">
-      <div className="mb-1 flex items-center gap-1.5">
+      <div className="mb-1 hidden items-center gap-1.5 lg:flex">
         <span className="shrink-0 text-xs font-extrabold text-white/90">هێڵی کاتی</span>
         <span className="shrink-0 font-mono text-[11px] tabular-nums text-white/50" dir="ltr">{fmt(time)} / {fmt(duration)}</span>
         <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5">
@@ -245,8 +298,27 @@ export function Timeline() {
         </div>
       </div>
 
+      {/* mobile-only slim timeline actions */}
+      <div className="mb-0.5 flex items-center justify-end gap-0.5 px-0.5 lg:hidden">
+        <button onClick={() => setSnapEnabled(!snapEnabled)} className={`grid h-9 w-9 place-items-center rounded-full transition active:scale-90 ${snapEnabled ? 'bg-neon/20 text-neon' : 'text-white/60'}`} title="چەسپاندن">
+          <IconMagnet className="h-[18px] w-[18px]" />
+        </button>
+        <button onClick={fitZoom} className="grid h-9 w-9 place-items-center rounded-full text-white/70 transition active:bg-white/10 active:scale-90" title="گونجاندنی زۆوم بە شاشە">
+          <IconFit className="h-[18px] w-[18px]" />
+        </button>
+        <button
+          onClick={() => updateProject((p) => {
+            p.markers.push({ id: uid('marker'), time: Math.round(time * 10) / 10, label: `مارکەر ${p.markers.length + 1}`, color: '#f5c542' })
+            p.markers.sort((a, b) => a.time - b.time)
+          }, 'مارکەر زیادکرا')}
+          className="grid h-9 w-9 place-items-center rounded-full text-white/70 transition active:bg-white/10 active:scale-90" title="زیادکردنی مارکەر"
+        >
+          <IconFlag className="h-[18px] w-[18px] text-amber-300" />
+        </button>
+      </div>
+
       <div className="flex items-stretch gap-2">
-        <div className="flex w-[40px] shrink-0 flex-col text-[10px] font-bold leading-tight text-white/55 sm:w-[86px]">
+        <div className="hidden w-[40px] shrink-0 flex-col text-[10px] font-bold leading-tight text-white/55 sm:w-[86px] lg:flex">
           <span className="h-[18px]" />
           <span className="flex h-[36px] items-center justify-center gap-1 sm:justify-start">
             <button onClick={() => toggleTrack('video')} className="grid h-6 w-6 shrink-0 place-items-center rounded-md transition hover:bg-white/10 active:scale-90" title="ڤیدیۆ — بۆ شاراندن/پیشاندان دابگرە">
@@ -283,9 +355,12 @@ export function Timeline() {
 
         <div
           ref={trackAreaRef}
-          className="relative min-w-0 flex-1 cursor-pointer overflow-x-auto overflow-y-hidden rounded-xl bg-black/35 ring-1 ring-white/5"
+          className="relative min-w-0 flex-1 cursor-pointer touch-none overflow-x-auto overflow-y-hidden rounded-xl bg-black/35 ring-1 ring-white/5"
           dir="ltr"
-          onPointerDown={(e) => { if (e.pointerType !== 'touch') seekFromEvent(e) }}
+          onPointerDown={trackDown}
+          onPointerMove={trackMove}
+          onPointerUp={trackUp}
+          onPointerCancel={trackUp}
         >
           <div className="relative" style={{ width: innerW, height: 134 }}>
             {/* ruler + markers (drag to scrub — also on touch) */}
@@ -432,7 +507,7 @@ export function Timeline() {
         </div>
       </div>
 
-      <div className="mt-1 hidden flex-wrap items-center gap-1.5 text-[10px] text-white/45 min-[520px]:flex">
+      <div className="mt-1 hidden flex-wrap items-center gap-1.5 text-[10px] text-white/45 lg:flex">
         <span>دیمۆ ئامادەکراوەکان:</span>
         {DEMO_SCENES.map((s) => (
           <button
