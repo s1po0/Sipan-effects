@@ -37,7 +37,6 @@ export function Preview() {
   const setLoop = useStudioStore((s) => s.setLoop)
   const setExportProgress = useStudioStore((s) => s.setExportProgress)
   const notify = useStudioStore((s) => s.notify)
-  const resetDemo = useStudioStore((s) => s.resetDemo)
   const rate = useStudioStore((s) => s.rate)
   const setRate = useStudioStore((s) => s.setRate)
   const selectClip = useStudioStore((s) => s.selectClip)
@@ -256,10 +255,7 @@ export function Preview() {
               {!clip && (
                 <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(ellipse_at_center,#2b1745,#0b0714)] p-6 text-center">
                   <div>
-                    <p className="text-sm font-bold text-white/85">لێرەدا کلێپێک نییە — میدیا بهێنە یان دیمۆ باربکە</p>
-                    <button onClick={resetDemo} className="grad-bg mt-3 rounded-full px-4 py-1.5 text-xs font-bold text-white active:scale-95">
-                      بارکردنی دیمۆی زاگرۆس
-                    </button>
+                    <p className="text-sm font-bold text-white/85">لێرەدا کلێپێک نییە — میدیا بهێنە بۆ دەستپێکردن</p>
                   </div>
                 </div>
               )}

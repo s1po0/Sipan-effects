@@ -310,54 +310,34 @@ export function makeCaption(partial: Partial<Caption>): Caption {
   return { id: partial.id || uid('cap'), text: partial.text ?? '', start, end }
 }
 
-/** The bundled demo project — a Kurdish Zagros short, animated scenes drawn live on canvas. */
-export function demoProject(): Project {
-  const adj: Adjustments = { ...DEFAULT_ADJUSTMENTS, saturation: 1.12 }
+/** A fresh empty project — the app always starts here; no bundled demo. */
+export function blankProject(): Project {
   return {
-    id: 'sipan-demo',
-    name: 'ڤیدیۆی زاگرۆس — دیمۆ',
+    id: uid('project'),
+    name: 'پڕۆژەی نوێ',
     width: 1280, height: 720, fps: 30,
     revision: 1,
     updatedAt: new Date().toISOString(),
-    clips: [
-      makeClip({ id: 'clip-dawn', name: 'بەیانی زاگرۆس', kind: 'demo', scene: 'zagros-dawn', start: 0, duration: 5, trimStart: 0, trimEnd: 5, transition: 'fade', transitionDuration: 0.8 }),
-      makeClip({ id: 'clip-sunset', name: 'غروبی زاگرۆس', kind: 'demo', scene: 'zagros-sunset', start: 5, duration: 4, trimStart: 0, trimEnd: 4, transition: 'zoom', transitionDuration: 0.7 }),
-      makeClip({ id: 'clip-night', name: 'شەوی ئەستێرەدار', kind: 'demo', scene: 'zagros-night', start: 9, duration: 5, trimStart: 2, trimEnd: 7, transition: 'fade', transitionDuration: 0.9 }),
-    ],
-    texts: [
-      makeText({ id: 'text-title', content: 'سیپان ئیفێکتس', start: 0.4, duration: 4.2, x: 50, y: 30, fontSize: 92, color: '#ffffff', fontWeight: 900, animation: 'pop' }),
-      makeText({ id: 'text-sub', content: 'بەخێربێن بۆ کوردستان', start: 5.2, duration: 3.4, x: 50, y: 68, fontSize: 54, color: '#ffe9b8', background: 'rgba(30,10,20,0.45)', fontWeight: 800, animation: 'slide' }),
-      makeText({ id: 'text-ai', content: 'دەستکاری ڤیدیۆ بە کۆنترۆڵی AI', start: 9.3, duration: 4, x: 50, y: 26, fontSize: 56, color: '#7ef0d4', fontWeight: 800, animation: 'fade' }),
-    ],
-    captions: [
-      makeCaption({ id: 'cap-1', text: 'لە لووتکەی چیاکانی زاگرۆسەوە دەست پێدەکەین', start: 0.4, end: 4.4 }),
-      makeCaption({ id: 'cap-2', text: 'غروبێکی پر ئاڵتوونی و پەمەیی', start: 5.2, end: 8.8 }),
-      makeCaption({ id: 'cap-3', text: 'ئێستا AI agent دەتوانێت هەموو ئەم ڤیدیۆیە کۆنترۆڵ بکات', start: 9.3, end: 13.4 }),
-    ],
-    filterId: 'sunset-newroz',
-    filterIntensity: 0.8,
-    adjustments: adj,
+    clips: [], texts: [], captions: [], markers: [],
+    filterId: 'none', filterIntensity: 1,
+    adjustments: { ...DEFAULT_ADJUSTMENTS },
     effects: {
-      vignette: { enabled: true, intensity: 0.55 },
-      grain: { enabled: true, intensity: 0.35 },
+      vignette: { enabled: false, intensity: 0.5 },
+      grain: { enabled: false, intensity: 0.5 },
       glow: { enabled: false, intensity: 0.5 },
       letterbox: { enabled: false, intensity: 1 },
       shake: { enabled: false, intensity: 0.4 },
-      sparkles: { enabled: false, intensity: 0.6 },
+      sparkles: { enabled: false, intensity: 0.5 },
     },
-    audio: { music: 'ناسازی نەورۆزی', volume: 0.65, muted: false },
+    audio: { music: null, volume: 0.8, muted: false },
     captionStyle: 'pill',
     tracks: { video: true, texts: true, captions: true },
-    markers: [
-      { id: 'marker-1', time: 5, label: 'غروب', color: '#ff8a3d' },
-      { id: 'marker-2', time: 9, label: 'شەو', color: '#818cf8' },
-    ],
   }
 }
 
 /** Tolerant normalizer — used for JSON import and for projects pushed by an MCP agent. */
 export function normalizeProject(raw: unknown): Project {
-  const base = demoProject()
+  const base = blankProject()
   if (!raw || typeof raw !== 'object') return base
   const r = raw as Record<string, any>
   const num = (v: any, fb: number) => (typeof v === 'number' && Number.isFinite(v) ? v : fb)

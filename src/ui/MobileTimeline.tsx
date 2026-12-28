@@ -370,7 +370,7 @@ export function MobileTimeline() {
               )
             })}
             {project.clips.length === 0 && (
-              <p className="px-2 pt-3 text-[11px] text-white/45">هیچ کلێپێک نییە — لە «میدیا» دیمۆ زیاد بکە</p>
+              <p className="px-2 pt-3 text-[11px] text-white/45">هیچ کلێپێک نییە — لە «میدیا» فایل زیاد بکە</p>
             )}
           </div>
 

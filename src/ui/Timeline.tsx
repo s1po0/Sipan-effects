@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import type { Caption, Clip, TextOverlay } from '../types'
 import {
-  DEMO_SCENES, clipValuesAt, projectDuration, uid, waveformFor, type ClipValues,
+  clipValuesAt, projectDuration, uid, waveformFor, type ClipValues,
 } from '../model/catalog'
 import { useStudioStore } from '../store/useStudioStore'
 import {
@@ -47,7 +47,6 @@ export function Timeline() {
   const notify = useStudioStore((s) => s.notify)
   const setPanel = useStudioStore((s) => s.setPanel)
   const setSheetOpen = useStudioStore((s) => s.setSheetOpen)
-  const addDemoScene = useStudioStore((s) => s.addDemoScene)
 
   const trackAreaRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<DragState | null>(null)
@@ -438,7 +437,7 @@ export function Timeline() {
                 )
               })}
               {project.clips.length === 0 && (
-                <p className="px-2 pt-2 text-[11px] text-white/45">هیچ کلێپێک نییە — میدیا بهێنە یان دیمۆ زیاد بکە</p>
+                <p className="px-2 pt-2 text-[11px] text-white/45">هیچ کلێپێک نییە — میدیا بهێنە بۆ دەستپێکردن</p>
               )}
             </div>
 
@@ -507,18 +506,7 @@ export function Timeline() {
         </div>
       </div>
 
-      <div className="mt-1 hidden flex-wrap items-center gap-1.5 text-[10px] text-white/45 lg:flex">
-        <span>دیمۆ ئامادەکراوەکان:</span>
-        {DEMO_SCENES.map((s) => (
-          <button
-            key={s.id}
-            className="rounded-full px-2 py-0.5 font-bold text-white active:scale-95"
-            style={{ background: SCENE_GRAD[s.id] }}
-            onClick={() => addDemoScene(s.id, s.nameKu)}
-          >
-            + {s.nameKu}
-          </button>
-        ))}
+      <div className="mt-1 hidden items-center text-[10px] text-white/45 lg:flex">
         <span className="ms-auto hidden lg:inline">ڕابکێشە بۆ جووڵان · ⇧+تیر ١ چرکە · M مارکەر · Space پەخش</span>
       </div>
     </div>

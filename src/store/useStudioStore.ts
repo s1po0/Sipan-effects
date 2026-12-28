@@ -1,8 +1,7 @@
 import { create } from 'zustand'
 import type { Project } from '../types'
-import type { DemoScene } from '../types'
 import {
-  activeClipAt, cloneProject, demoProject, makeClip, normalizeProject, projectDuration, waveformFor,
+  activeClipAt, blankProject, cloneProject, makeClip, normalizeProject, projectDuration, waveformFor,
 } from '../model/catalog'
 
 export type PanelTab = 'media' | 'clip' | 'text' | 'filter' | 'fx' | 'adjust' | 'audio' | 'captions'
@@ -74,11 +73,11 @@ function initialProject(): Project {
       const restored = normalizeProject(JSON.parse(raw))
       // A fully empty saved project (e.g. every clip deleted while testing)
       // would strand the user on a blank studio — fall back to the demo.
-      if (!restored.clips.length && !restored.texts.length && !restored.captions.length) return demoProject()
+      if (!restored.clips.length && !restored.texts.length && !restored.captions.length) return blankProject()
       return restored
     }
   } catch { /* fall through to demo */ }
-  return demoProject()
+  return blankProject()
 }
 
 function probeDuration(url: string): Promise<number> {
@@ -127,7 +126,6 @@ interface StudioState {
   beginTransaction: () => void
   endTransaction: () => void
   loadProject: (p: Project, message?: string) => void
-  resetDemo: () => void
   newBlankProject: () => void
   undo: () => void
   redo: () => void
@@ -153,7 +151,6 @@ interface StudioState {
   deleteSavedProject: (id: string) => void
   notify: (msg: string) => void
   addMediaFiles: (files: FileList | File[]) => Promise<void>
-  addDemoScene: (scene: DemoScene, nameKu?: string) => void
   requestExport: () => void
   setExportProgress: (progress: number | null) => void
 }
@@ -235,22 +232,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
       })
     },
 
-    resetDemo: () => get().loadProject(demoProject(), 'پڕۆژەی دیمۆی زاگرۆس بارکرا'),
-
     newBlankProject: () => {
-      const blank: Project = {
-        ...demoProject(),
-        id: `project-${Date.now().toString(36)}`,
-        name: 'پڕۆژەی نوێ',
-        clips: [], texts: [], captions: [], markers: [],
-        filterId: 'none', filterIntensity: 1,
-        adjustments: { brightness: 1, contrast: 1, saturation: 1, hue: 0, grayscale: 0, sepia: 0, blur: 0 },
-        effects: Object.fromEntries(Object.keys(demoProject().effects).map((k) => [k, { enabled: false, intensity: 0.5 }])),
-        audio: { music: null, volume: 0.8, muted: false },
-        captionStyle: 'pill',
-        tracks: { video: true, texts: true, captions: true },
-      }
-      get().loadProject(blank, 'پڕۆژەی نوێ دروستکرا')
+      get().loadProject(blankProject(), 'پڕۆژەی نوێ دروستکرا')
     },
 
     undo: () => {
@@ -367,18 +350,6 @@ export const useStudioStore = create<StudioState>((set, get) => {
       }
       get().updateProject((p) => { p.clips.push(...added) }, `${added.length} کلێپ زیادکرا`)
       set({ selectedClipId: added[0]?.id ?? null, panel: 'clip' })
-    },
-
-    addDemoScene: (scene, nameKu) => {
-      const p = get().project
-      const end = p.clips.reduce((m, c) => Math.max(m, c.start + c.duration), 0)
-      const clip = makeClip({
-        name: nameKu || scene, kind: 'demo', scene, start: end, duration: 5,
-        trimStart: 0, trimEnd: 5, transition: p.clips.length ? 'fade' : 'none',
-        waveform: waveformFor(scene + end),
-      })
-      get().updateProject((draft) => { draft.clips.push(clip) }, `دیمۆی «${clip.name}» زیادکرا`)
-      set({ selectedClipId: clip.id, panel: 'clip', playing: false })
     },
 
     requestExport: () => set((s) => ({ exportTrigger: s.exportTrigger + 1 })),
