@@ -125,6 +125,12 @@ function resetIfProjectChanged(): void {
   }
   activeProjectId = id
 }
+
+/** Current remote RPC endpoint when connected remotely (null = embedded). */
+export function getRemoteEndpoint(): string | null {
+  return mode === 'remote' ? activeRemote?.rpc ?? null : null
+}
+
 let embeddedSession: McpSession | null = null
 let seededFor: string | null = null
 

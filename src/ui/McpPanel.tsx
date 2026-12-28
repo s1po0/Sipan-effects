@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { normalizeProject } from '../model/catalog'
-import { getMcpLink, mcpCallTool, mcpHealth, type McpHealth } from '../mcp/client'
+import { useCallback, useEffect, useState } from 'react'
+import { getMcpLink, mcpHealth, type McpHealth } from '../mcp/client'
+import { syncNow } from '../mcp/sync'
 import { useStudioStore } from '../store/useStudioStore'
 import { IconBot, IconClose, IconDownload, IconExport, IconMcp, IconReset } from './Icons'
 
@@ -48,22 +48,18 @@ const TOOLS_KU: [string, string][] = [
 export function McpPanel() {
   const open = useStudioStore((s) => s.mcpOpen)
   const setMcpOpen = useStudioStore((s) => s.setMcpOpen)
-  const loadProject = useStudioStore((s) => s.loadProject)
   const project = useStudioStore((s) => s.project)
   const updateProject = useStudioStore((s) => s.updateProject)
   const notify = useStudioStore((s) => s.notify)
+  const mcpSync = useStudioStore((s) => s.mcpSync)
+  const live = useStudioStore((s) => s.liveSync)
+  const setLive = useStudioStore((s) => s.setLiveSync)
+  const retryClipUploads = useStudioStore((s) => s.retryClipUploads)
 
   const [health, setHealth] = useState<McpHealth | null>(null)
   const [status, setStatus] = useState<'idle' | 'checking' | 'online' | 'offline'>('idle')
-  const [live, setLive] = useState(true)
   const [busy, setBusy] = useState(false)
   const [log, setLog] = useState<string[]>([])
-  const liveRef = useRef(false)
-  const lastRevision = useRef<number | undefined>(undefined)
-  // JSON snapshot of the studio project at the last successful sync
-  // (push/pull/auto-pull). Live auto-pull only applies when the studio
-  // still matches it — local unsaved edits are never overwritten.
-  const syncedJson = useRef<string | null>(null)
 
   const addLog = (line: string) => setLog((l) => [line, ...l].slice(0, 14))
 
@@ -77,7 +73,7 @@ export function McpPanel() {
     } catch {
       setHealth(null)
       setStatus('offline')
-      addLog('MCP ئۆفلاینە — لە ترمیناڵدا بنووسە: npm run mcp')
+      addLog('MCP ئۆفلاینە — ئینتەرنێتەکەت بپشکنە')
     }
   }, [])
 
@@ -86,55 +82,12 @@ export function McpPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
-  useEffect(() => { liveRef.current = live }, [live])
-
-  // Live sync: poll the MCP summary; if an AI agent changed the project
-  // (revision bumped), pull it into the studio automatically.
-  useEffect(() => {
-    if (!live) return
-    let stopped = false
-    const timer = window.setInterval(async () => {
-      if (stopped || !liveRef.current) return
-      try {
-        const summary = await mcpCallTool('get_summary', {})
-        const rev = typeof summary.revision === 'number' ? summary.revision : undefined
-        if (rev !== undefined && rev !== lastRevision.current) {
-          lastRevision.current = rev
-          const cur = useStudioStore.getState().project
-          const curJson = JSON.stringify(cur)
-          let canPull = false
-          if (syncedJson.current === null) {
-            // First sight this mount: in-sync (equal revisions) just sets
-            // the baseline; AI ahead (worked while app was closed) pulls.
-            if (rev === cur.revision) syncedJson.current = curJson
-            else if (rev > (cur.revision ?? 0)) canPull = true
-          } else if (curJson === syncedJson.current) {
-            // No local edits since last sync — safe to apply AI changes.
-            canPull = true
-          }
-          if (!canPull) return
-          const full = await mcpCallTool('get_project', {})
-          const incoming = (full as any).project
-          if (incoming && incoming.id === cur.id) {
-            loadProject(normalizeProject(incoming))
-            syncedJson.current = JSON.stringify(useStudioStore.getState().project)
-            addLog(`گۆڕانکاری نوێ لەلایەن AI agentـەوە وەراگرت (revision ${rev})`)
-            notify('پڕۆژەکە لەلایەن AI agentـەوە گۆڕدرا')
-          }
-        }
-      } catch { /* server may be restarting; keep polling */ }
-    }, 2500)
-    return () => { stopped = true; window.clearInterval(timer) }
-  }, [live, loadProject, notify])
 
   const pushToMcp = async () => {
     setBusy(true)
     try {
-      const res = await mcpCallTool('import_project', { project: useStudioStore.getState().project })
-      lastRevision.current = typeof res.revision === 'number' ? res.revision : lastRevision.current
-      syncedJson.current = JSON.stringify(useStudioStore.getState().project)
+      await syncNow('push')
       addLog('پڕۆژەی ستۆدیۆ بۆ MCP نێردرا ✓')
-      notify('پڕۆژەکە بۆ MCP نێردرا — agent ئێستا دەتوانێت دەستکاری بکات')
     } catch (e) {
       addLog(`هەڵە: ${e instanceof Error ? e.message : String(e)}`)
     } finally { setBusy(false) }
@@ -144,14 +97,8 @@ export function McpPanel() {
     if (!confirmed && !window.confirm('پڕۆژەی ستۆدیۆ دەگۆڕدرێت بەوەی لە MCPـدایە — دڵنیایت؟')) return
     setBusy(true)
     try {
-      const res = await mcpCallTool('get_project', {})
-      const incoming = (res as any).project
-      if (!incoming) throw new Error('پڕۆژە لە MCPـەوە نەهات')
-      lastRevision.current = typeof incoming.revision === 'number' ? incoming.revision : lastRevision.current
-      loadProject(normalizeProject(incoming))
-      syncedJson.current = JSON.stringify(useStudioStore.getState().project)
+      await syncNow('pull')
       addLog('پڕۆژە لە MCPـەوە وەرگیرا ✓')
-      notify('پڕۆژەی MCP بارکرا')
     } catch (e) {
       addLog(`هەڵە: ${e instanceof Error ? e.message : String(e)}`)
     } finally { setBusy(false) }
@@ -159,6 +106,18 @@ export function McpPanel() {
 
 
   if (!open) return null
+  const syncStateKu =
+    mcpSync.state === 'synced' ? 'هاوکاتە ✓' :
+    mcpSync.state === 'syncing' ? 'دەنێردرێت…' :
+    mcpSync.state === 'uploading' ? 'ڤیدیۆ بار دەکرێت…' :
+    mcpSync.state === 'error' ? 'هەڵە ✗' :
+    mcpSync.state === 'offline' ? 'ئۆفلاین' : 'ناوخۆی'
+  const syncMediaKu = [
+    mcpSync.pendingUploads > 0 ? `${mcpSync.pendingUploads} باردەکرێت…` : '',
+    mcpSync.failedUploads > 0 ? `${mcpSync.failedUploads} هەڵە` : '',
+    mcpSync.localOnlyClips > 0 ? `${mcpSync.localOnlyClips} تەنیا لە ئامێرەکە` : '',
+  ].filter(Boolean).join(' · ')
+
   const endpoint = getMcpLink()
 
   return (
@@ -190,8 +149,19 @@ export function McpPanel() {
                 <div className="flex justify-between"><dt>دۆخ</dt><dd className="font-bold text-teal-200">{status === 'online' ? 'پەیوەستە ✓' : 'دەپشکنێت…'}</dd></div>
                 <div className="flex justify-between"><dt>پڕۆژەی MCP</dt><dd className="font-bold" dir="ltr">{String(health?.project_name ?? '—')}</dd></div>
                 <div className="flex justify-between"><dt>Revision</dt><dd className="font-mono" dir="ltr">{String(health?.revision ?? '—')}</dd></div>
+                <div className="flex justify-between"><dt>هاوکاتکردن</dt><dd className="font-bold">{syncStateKu}</dd></div>
+                {mcpSync.lastSyncedAt && (
+                  <div className="flex justify-between"><dt>دوایین هاوکات</dt><dd className="font-mono" dir="ltr">{mcpSync.lastSyncedAt}</dd></div>
+                )}
+                {(mcpSync.pendingUploads > 0 || mcpSync.failedUploads > 0 || mcpSync.localOnlyClips > 0) && (
+                  <div className="flex justify-between"><dt>ڤیدیۆ / میدیا</dt><dd className="font-bold">{syncMediaKu}</dd></div>
+                )}
                 <div className="flex justify-between"><dt>ئامرازەکان</dt><dd className="font-mono" dir="ltr">{health?.tools?.length ?? TOOLS_KU.length} tools</dd></div>
               </dl>
+            )}
+            {mcpSync.message && <p className="mt-1.5 text-[11px] leading-relaxed text-amber-200/90">{mcpSync.message}</p>}
+            {(mcpSync.failedUploads > 0 || mcpSync.state === 'error') && (
+              <button onClick={() => { void retryClipUploads().then(() => syncNow()) }} className="chip mt-1.5">هەوڵی دووبارەی بارکردن و هاوکاتکردن</button>
             )}
           </section>
 

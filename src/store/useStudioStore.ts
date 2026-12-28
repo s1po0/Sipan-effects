@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { forgetPendingFile, getPendingFile, rememberPendingFile, uploadClipBlob } from '../mcp/storage'
 import type { Project } from '../types'
 import {
   activeClipAt, blankProject, cloneProject, makeClip, normalizeProject, projectDuration, waveformFor,
@@ -7,6 +8,18 @@ import {
 export type PanelTab = 'media' | 'clip' | 'text' | 'filter' | 'fx' | 'adjust' | 'audio' | 'captions'
 
 export interface SavedProjectEntry { id: string; name: string; savedAt: string; project: Project }
+
+export type ClipUploadState = 'uploading' | 'error'
+
+/** Cloud sync status shown in the MCP panel (driven by src/mcp/sync.ts). */
+export interface McpSyncInfo {
+  state: 'idle' | 'syncing' | 'uploading' | 'synced' | 'error' | 'offline'
+  message?: string
+  lastSyncedAt?: string
+  pendingUploads: number
+  failedUploads: number
+  localOnlyClips: number
+}
 export interface ExportSettings { resolution: '720p' | '1080p' | 'source'; burnTexts: boolean; burnCaptions: boolean }
 
 const STORAGE_KEY = 'sipan-effects-project-v2'
@@ -119,6 +132,9 @@ interface StudioState {
   exportTrigger: number
   exportProgress: number | null
   savedAt: string
+  mcpSync: McpSyncInfo
+  clipUploads: Record<string, ClipUploadState>
+  liveSync: boolean
 
   updateProject: (mutator: (p: Project) => void, message?: string) => void
   /** Raw edit without a history entry — pair with beginTransaction/endTransaction for drags. */
@@ -155,6 +171,10 @@ interface StudioState {
   addMediaFiles: (files: FileList | File[]) => Promise<void>
   requestExport: () => void
   setExportProgress: (progress: number | null) => void
+  setMcpSync: (patch: Partial<McpSyncInfo>) => void
+  setLiveSync: (on: boolean) => void
+  setClipUpload: (clipId: string, state: ClipUploadState | null) => void
+  retryClipUploads: () => Promise<void>
 }
 
 export const useStudioStore = create<StudioState>((set, get) => {
@@ -199,6 +219,9 @@ export const useStudioStore = create<StudioState>((set, get) => {
     exportTrigger: 0,
     exportProgress: null,
     savedAt: '',
+    mcpSync: { state: 'idle', pendingUploads: 0, failedUploads: 0, localOnlyClips: 0 },
+    clipUploads: {},
+    liveSync: true,
 
     updateProject: (mutator, message) => {
       const draft = cloneProject(get().project)
@@ -315,6 +338,28 @@ export const useStudioStore = create<StudioState>((set, get) => {
       set({ savedProjects: list })
     },
 
+    setMcpSync: (patch) => set((s) => ({ mcpSync: { ...s.mcpSync, ...patch } })),
+
+    setLiveSync: (on) => set({ liveSync: on }),
+
+    setClipUpload: (clipId, state) =>
+      set((s) => {
+        const next = { ...s.clipUploads }
+        if (state) next[clipId] = state
+        else delete next[clipId]
+        return { clipUploads: next }
+      }),
+
+    retryClipUploads: async () => {
+      const st = get()
+      const failed = Object.keys(st.clipUploads).filter((id) => st.clipUploads[id] === 'error')
+      for (const clipId of failed) {
+        const pending = getPendingFile(clipId)
+        if (!pending) continue
+        await bindClipUpload(clipId, pending.blob, pending.projectId, pending.name)
+      }
+    },
+
     loadSavedProject: (id) => {
       const entry = get().savedProjects.find((x) => x.id === id)
       if (!entry) return
@@ -369,6 +414,16 @@ export const useStudioStore = create<StudioState>((set, get) => {
       }
       get().updateProject((p) => { p.clips.push(...added) }, `${added.length} کلێپ زیادکرا`)
       set({ selectedClipId: added[0]?.id ?? null, panel: 'clip' })
+      // Upload each file to Supabase Storage and bind its public URL so the
+      // clip also lives on the MCP server (blob: URLs never leave the tab
+      // and would be useless to the AI / after a reload).
+      const projectId = get().project.id
+      added.forEach((clip, i) => {
+        const file = media[i]
+        if (!file) return
+        rememberPendingFile(clip.id, projectId, file, file.name)
+        void bindClipUpload(clip.id, file, projectId, file.name)
+      })
     },
 
     requestExport: () => set((s) => ({ exportTrigger: s.exportTrigger + 1 })),
@@ -377,6 +432,35 @@ export const useStudioStore = create<StudioState>((set, get) => {
 })
 
 function clampDur(d: number) { return Math.min(600, Math.max(0.4, d || 5)) }
+
+/** Upload one clip's media and replace its local blob: URL with the durable
+ * Storage URL. Keeps the pending file for retry on failure. */
+async function bindClipUpload(clipId: string, blob: Blob, projectId: string, name = ''): Promise<boolean> {
+  useStudioStore.getState().setClipUpload(clipId, 'uploading')
+  try {
+    const url = await uploadClipBlob(projectId, clipId, blob, name)
+    forgetPendingFile(clipId)
+    useStudioStore.getState().setClipUpload(clipId, null)
+    const cur = useStudioStore.getState()
+    if (cur.project.id === projectId) {
+      cur.updateProject((p) => {
+        const c = p.clips.find((x) => x.id === clipId)
+        if (c) {
+          const old = c.sourceUrl
+          c.sourceUrl = url
+          if (old && old.startsWith('blob:')) {
+            try { URL.revokeObjectURL(old) } catch { /* old blob URL may be gone */ }
+          }
+        }
+      })
+    }
+    return true
+  } catch {
+    useStudioStore.getState().setClipUpload(clipId, 'error')
+    useStudioStore.getState().notify('بارکردنی ڤیدیۆ بۆ سێرڤەر سەرکەوتوو نەبوو — کلیپەکە هێشتا تەنیا لە ئامێرەکەتدایە، لە پانێلی MCP هەوڵی دووبارە بدە')
+    return false
+  }
+}
 
 export const useActiveClip = () =>
   useStudioStore((s) => activeClipAt(s.project, s.time))

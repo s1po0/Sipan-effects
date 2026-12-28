@@ -9,6 +9,7 @@ import { MobileHome } from './ui/MobileHome'
 import { McpPanel } from './ui/McpPanel'
 import { ExportModal, ProjectsModal, ShortcutsModal } from './ui/Modals'
 import { IconCheck } from './ui/Icons'
+import { initSyncEngine } from './mcp/sync'
 
 export default function App() {
   const toast = useStudioStore((s) => s.toast)
@@ -42,6 +43,10 @@ export default function App() {
       window.removeEventListener('drop', drop)
     }
   }, [addMediaFiles])
+
+  // Cloud MCP sync engine: debounced push of every edit + live pull of
+  // agent changes (guarded so local edits are never overwritten).
+  useEffect(() => { initSyncEngine() }, [])
 
   // Keyboard shortcuts (OpenCut-style): Space, J/K/L shuttle, frame step,
   // markers, undo/redo, quick save, delete selection, zoom. Ignored while typing.
