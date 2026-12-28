@@ -5,7 +5,7 @@ import {
   activeClipAt, blankProject, cloneProject, makeClip, normalizeProject, projectDuration, waveformFor,
 } from '../model/catalog'
 
-export type PanelTab = 'media' | 'clip' | 'text' | 'filter' | 'fx' | 'adjust' | 'audio' | 'captions'
+export type PanelTab = 'media' | 'clip' | 'text' | 'chars' | 'filter' | 'fx' | 'adjust' | 'audio' | 'captions'
 
 export interface SavedProjectEntry { id: string; name: string; savedAt: string; project: Project }
 
@@ -86,7 +86,7 @@ function initialProject(): Project {
       const restored = normalizeProject(JSON.parse(raw))
       // A fully empty saved project (e.g. every clip deleted while testing)
       // would strand the user on a blank studio — fall back to the demo.
-      if (!restored.clips.length && !restored.texts.length && !restored.captions.length) return blankProject()
+      if (!restored.clips.length && !restored.texts.length && !restored.captions.length && !(restored.characters?.length)) return blankProject()
       return restored
     }
   } catch { /* fall through to demo */ }
@@ -110,6 +110,7 @@ interface StudioState {
   future: Project[]
   selectedClipId: string | null
   selectedTextId: string | null
+  selectedCharacterId: string | null
   selectedCaptionId: string | null
   selectedKeyframeId: string | null
   time: number
@@ -147,6 +148,7 @@ interface StudioState {
   redo: () => void
   selectClip: (id: string | null) => void
   selectText: (id: string | null) => void
+  selectCharacter: (id: string | null) => void
   selectCaption: (id: string | null) => void
   selectKeyframe: (id: string | null) => void
   setPanel: (panel: PanelTab) => void
@@ -201,6 +203,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     future: [],
     selectedClipId: null,
     selectedTextId: null,
+    selectedCharacterId: null,
     selectedCaptionId: null,
     selectedKeyframeId: null,
     time: 0,
@@ -255,7 +258,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       set({
         time: 0, playing: false, rate: 1,
         selectedClipId: first?.id ?? null,
-        selectedTextId: null, selectedCaptionId: null, selectedKeyframeId: null,
+        selectedTextId: null, selectedCaptionId: null, selectedKeyframeId: null, selectedCharacterId: null,
       })
     },
 
@@ -293,6 +296,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
 
     selectClip: (id) => set({ selectedClipId: id, panel: 'clip', selectedKeyframeId: null }),
     selectText: (id) => set({ selectedTextId: id, panel: 'text' }),
+    selectCharacter: (id) => set({ selectedCharacterId: id, ...(id ? { panel: 'chars' as PanelTab } : {}) }),
     selectCaption: (id) => set({ selectedCaptionId: id, panel: 'captions' }),
     selectKeyframe: (id) => set({ selectedKeyframeId: id }),
     setPanel: (panel) => set({ panel }),

@@ -8,9 +8,10 @@ import {
 import { useStudioStore, type PanelTab } from '../store/useStudioStore'
 import {
   IconCaption, IconChevronL, IconChevronR, IconCopy, IconDiamond, IconFilm, IconFilter, IconFlag, IconGrid,
-  IconImage, IconMusic, IconPalette, IconPlay, IconPlus, IconReset, IconScissors, IconSliders, IconSparkles,
+  IconImage, IconMusic, IconPalette, IconPerson, IconPlay, IconPlus, IconReset, IconScissors, IconSliders, IconSparkles,
   IconText, IconTrash, IconUpload,
 } from './Icons'
+import { CharacterPanel } from './CharacterPanel'
 
 function SliderRow(props: {
   label: string; value: number; min: number; max: number; step?: number;
@@ -35,6 +36,7 @@ const TABS: { id: PanelTab; label: string; Icon: (p: any) => JSX.Element }[] = [
   { id: 'media', label: 'میدیا', Icon: IconGrid },
   { id: 'clip', label: 'دەستکاری', Icon: IconFilm },
   { id: 'text', label: 'دەق', Icon: IconText },
+  { id: 'chars', label: 'کارەکتەر 3D', Icon: IconPerson },
   { id: 'filter', label: 'فلتەر', Icon: IconFilter },
   { id: 'fx', label: 'کاریگەری', Icon: IconSparkles },
   { id: 'adjust', label: 'ڕەنگ', Icon: IconPalette },
@@ -63,6 +65,7 @@ export function Panels() {
         {panel === 'media' && <MediaPanel />}
         {panel === 'clip' && <ClipPanel />}
         {panel === 'text' && <TextPanel />}
+        {panel === 'chars' && <CharacterPanel />}
         {panel === 'filter' && <FilterPanel />}
         {panel === 'fx' && <FxPanel />}
         {panel === 'adjust' && <AdjustPanel />}
@@ -785,6 +788,7 @@ export const PANEL_COMPONENTS: Record<PanelTab, () => JSX.Element> = {
   media: MediaPanel,
   clip: ClipPanel,
   text: TextPanel,
+  chars: CharacterPanel,
   filter: FilterPanel,
   fx: FxPanel,
   adjust: AdjustPanel,
@@ -796,6 +800,7 @@ export const PANEL_TITLES: Record<PanelTab, string> = {
   media: 'میدیا',
   clip: 'دەستکاری',
   text: 'دەق',
+  chars: 'کارەکتەر 3D',
   filter: 'فلتەر',
   fx: 'کاریگەری',
   adjust: 'ڕەنگ',

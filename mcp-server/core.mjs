@@ -184,6 +184,76 @@ function makeCaption(partial = {}) {
   }
 }
 
+
+/* 3D low-poly people (public/models/people.glb). Part colours repaint the
+ * baked per-face categories (skin/hair/shirt/pants/shoes); eyes are 3D
+ * spheres. Keep ids/defaults in sync with src/model/catalog.ts PEOPLE. */
+export const PEOPLE = [
+  { id: 'waldo', nameKu: 'والدۆ', skin: '#f6d2b3', hair: '#8a4b2a', shirt: '#e02424', pants: '#009ddb', shoes: '#96613f', eyes: '#20242a', waldoPattern: true },
+  { id: 'man71', nameKu: 'پیاو ١', skin: '#e8b08a', hair: '#232323', shirt: '#374151', pants: '#1f2937', shoes: '#111111', eyes: '#3b2314', waldoPattern: false },
+  { id: 'woman215', nameKu: 'خانم بە چاویلکە', skin: '#f1c6a5', hair: '#5b3a1e', shirt: '#0f766e', pants: '#111827', shoes: '#7c2d12', eyes: '#1d4ed8', waldoPattern: false },
+  { id: 'man226', nameKu: 'پیاوی درێژ', skin: '#caa173', hair: '#111111', shirt: '#7f1d1d', pants: '#292524', shoes: '#000000', eyes: '#365314', waldoPattern: false },
+  { id: 'man278', nameKu: 'پیاوی کیفدار', skin: '#dcb083', hair: '#4a2f1d', shirt: '#1e3a5f', pants: '#374151', shoes: '#92400e', eyes: '#92400e', waldoPattern: false },
+  { id: 'woman210', nameKu: 'خانم ٢', skin: '#f6d7c4', hair: '#111827', shirt: '#be185d', pants: '#312e81', shoes: '#111111', eyes: '#047857', waldoPattern: false },
+  { id: 'man161', nameKu: 'پیاوی گەورە', skin: '#b97f56', hair: '#0a0a0a', shirt: '#14532d', pants: '#451a03', shoes: '#1c1917', eyes: '#7c2d12', waldoPattern: false },
+  { id: 'man66', nameKu: 'پیاو ٣', skin: '#e5b78f', hair: '#6b4423', shirt: '#b45309', pants: '#1e3a5f', shoes: '#44403c', eyes: '#1e40af', waldoPattern: false },
+]
+const personById = (id) => PEOPLE.find((x) => x.id === id) || PEOPLE[0]
+const HEX_RE = /^#[0-9a-f]{6}$/i
+const hexOr = (v, fb) => (typeof v === 'string' && HEX_RE.test(v) ? v : fb)
+
+export function makeCharacter(partial = {}) {
+  const d = personById(String(partial.personId || 'waldo'))
+  return {
+    id: partial.id || uid('char'),
+    personId: d.id,
+    start: clamp(num(partial.start, 0), 0, 3600, 0),
+    duration: clamp(num(partial.duration, 4), 0.3, 600, 4),
+    x: clamp(num(partial.x, 50), -20, 120, 50),
+    y: clamp(num(partial.y, 55), -20, 120, 55),
+    scale: clamp(num(partial.scale, 0.55), 0.1, 2, 0.55),
+    mode: partial.mode === 'walk' || partial.mode === 'still' ? partial.mode : 'drop',
+    vx: clamp(num(partial.vx, 0), -120, 120, 0),
+    vy: clamp(num(partial.vy, 0), -300, 200, 0),
+    gravity: clamp(num(partial.gravity, 220), 0, 600, 220),
+    bounce: clamp(num(partial.bounce, 0.55), 0, 0.95, 0.55),
+    spin: clamp(num(partial.spin, 0), -720, 720, 0),
+    groundY: clamp(num(partial.groundY, 96), 10, 110, 96),
+    flipX: partial.flipX === true,
+    opacity: clamp(num(partial.opacity, 1), 0, 1, 1),
+    skin: hexOr(partial.skin, d.skin),
+    hair: hexOr(partial.hair, d.hair),
+    shirt: hexOr(partial.shirt, d.shirt),
+    pants: hexOr(partial.pants, d.pants),
+    shoes: hexOr(partial.shoes, d.shoes),
+    eyes: hexOr(partial.eyes, d.eyes),
+    waldoPattern: typeof partial.waldoPattern === 'boolean' ? partial.waldoPattern : d.waldoPattern,
+  }
+}
+
+function applyCharacterPatch(c, args) {
+  const pid = pick(args, ['personId', 'person'])
+  if (pid !== undefined && !PEOPLE.some((x) => x.id === pid)) throw new Error(`Unknown person: ${pid}. People: ${PEOPLE.map((x) => x.id).join(', ')}`)
+  const setNum = (key, min, max) => { if (args[key] !== undefined) c[key] = clamp(num(args[key], c[key]), min, max, c[key]) }
+  if (pid !== undefined) c.personId = pid
+  setNum('start', 0, 3600); setNum('duration', 0.3, 600)
+  setNum('x', -20, 120); setNum('y', -20, 120); setNum('scale', 0.1, 2)
+  const mode = pick(args, ['mode'])
+  if (mode && ['drop', 'walk', 'still'].includes(mode)) c.mode = mode
+  setNum('vx', -120, 120); setNum('vy', -300, 200); setNum('gravity', 0, 600)
+  setNum('bounce', 0, 0.95); setNum('spin', -720, 720); setNum('groundY', 10, 110)
+  const colors = pick(args, ['colors'])
+  const colSrc = colors && typeof colors === 'object' ? { ...args, ...colors } : args
+  for (const k of ['skin', 'hair', 'shirt', 'pants', 'shoes', 'eyes']) {
+    if (colSrc[k] !== undefined) c[k] = hexOr(colSrc[k], c[k])
+  }
+  if (args.opacity !== undefined) c.opacity = clamp(num(args.opacity, c.opacity), 0, 1, c.opacity)
+  const flip = pick(args, ['flipX', 'flip_x', 'flip'])
+  if (flip !== undefined) c.flipX = !!flip
+  if (args.waldoPattern !== undefined) c.waldoPattern = !!args.waldoPattern
+  return c
+}
+
 export function blankProject(args = {}) {
   return {
     id: uid('project'),
@@ -193,13 +263,13 @@ export function blankProject(args = {}) {
     fps: clamp(num(args.fps, 30), 12, 120, 30),
     revision: 1,
     updatedAt: new Date().toISOString(),
-    clips: [], texts: [], captions: [],
+    clips: [], texts: [], captions: [], characters: [],
     filterId: 'none', filterIntensity: 1,
     adjustments: { ...DEFAULT_ADJUSTMENTS },
     effects: defaultEffects(),
     audio: { music: null, volume: 0.8, muted: false },
     captionStyle: 'pill',
-    tracks: { video: true, texts: true, captions: true },
+    tracks: { video: true, texts: true, captions: true, characters: true },
     markers: [],
   }
 }
@@ -245,6 +315,7 @@ export function normalizeProject(raw) {
   p.clips = Array.isArray(raw.clips) ? raw.clips.map((c) => makeClip(c || {})) : base.clips
   p.texts = Array.isArray(raw.texts) ? raw.texts.map((t) => makeText(t || {})) : base.texts
   p.captions = Array.isArray(raw.captions) ? raw.captions.map((c) => makeCaption(c || {})) : base.captions
+  p.characters = Array.isArray(raw.characters) ? raw.characters.map((c) => makeCharacter(c || {})) : []
   p.filterId = filterById(String(raw.filterId || '')).id
   p.filterIntensity = clamp(num(raw.filterIntensity, 1), 0, 1, 1)
   const aIn = raw.adjustments && typeof raw.adjustments === 'object' ? raw.adjustments : {}
@@ -275,6 +346,7 @@ export function normalizeProject(raw) {
     video: raw.tracks?.video !== false,
     texts: raw.tracks?.texts !== false,
     captions: raw.tracks?.captions !== false,
+    characters: raw.tracks?.characters !== false,
   }
   p.markers = Array.isArray(raw.markers) ? raw.markers.map(normalizeMarker).filter(Boolean) : []
   return p
@@ -285,6 +357,7 @@ export function projectDuration(p) {
     ...p.clips.map((c) => c.start + c.duration),
     ...p.texts.map((t) => t.start + t.duration),
     ...p.captions.map((c) => c.end),
+    ...(p.characters || []).map((c) => c.start + c.duration),
   ]
   return Math.max(6, ...ends, 0)
 }
@@ -299,6 +372,7 @@ export function projectSummary(p) {
     duration: round2(projectDuration(p)),
     clips: p.clips.length,
     texts: p.texts.length,
+    characters: (p.characters || []).map((c) => ({ id: c.id, personId: c.personId, start: round2(c.start), duration: round2(c.duration), x: c.x, y: c.y, scale: c.scale, mode: c.mode })),
     captions: p.captions.length,
     filter: `${p.filterId} (${filterById(p.filterId).nameKu}) @${Math.round(p.filterIntensity * 100)}%`,
     effectsEnabled: EFFECTS.filter((e) => p.effects[e.id]?.enabled).map((e) => e.id),
@@ -461,13 +535,14 @@ export function callTool(session, name, args = {}) {
           scenes: DEMO_SCENES,
           presets: PRESETS.map((x) => x.id),
           music: MUSIC_OPTIONS,
+          people: PEOPLE.map((x) => x.id),
         },
         hint: 'Edit with add_clip/update_clip/add_text/set_filter/apply_preset… then the web studio pulls via get_project or live-sync.',
       }
     case 'get_summary':
       return { ...projectSummary(p), revision: p.revision }
     case 'list_catalog':
-      return { filters: FILTERS, effects: EFFECTS, transitions: TRANSITIONS, masks: MASKS, captionStyles: CAPTION_STYLES, demoScenes: DEMO_SCENES, presets: PRESETS, musicOptions: MUSIC_OPTIONS }
+      return { filters: FILTERS, effects: EFFECTS, transitions: TRANSITIONS, masks: MASKS, captionStyles: CAPTION_STYLES, demoScenes: DEMO_SCENES, presets: PRESETS, musicOptions: MUSIC_OPTIONS, people: PEOPLE }
     case 'create_project': {
       const fresh = args.demo ? demoProject() : blankProject(args)
       if (args.demo && args.name) fresh.name = String(args.name)
@@ -588,6 +663,26 @@ export function callTool(session, name, args = {}) {
       mustFind(p.texts, id, 'Text')
       commit(session, (draft) => { draft.texts = draft.texts.filter((t) => t.id !== id) })
       return { ok: true, revision: p.revision, remaining: p.texts.length }
+    }
+    case 'list_people':
+      return { people: PEOPLE }
+    case 'add_character': {
+      const pid = pick(args, ['personId', 'person']) || 'waldo'
+      const character = makeCharacter({ ...args, personId: pid, start: args.start !== undefined ? args.start : 0 })
+      commit(session, (draft) => { draft.characters.push(character) })
+      return { ok: true, revision: p.revision, character }
+    }
+    case 'update_character': {
+      const id = pick(args, ['id', 'characterId'])
+      if (!id) throw new Error('update_character requires id')
+      commit(session, (draft) => { applyCharacterPatch(mustFind(draft.characters, id, 'Character'), args) })
+      return { ok: true, revision: p.revision, character: mustFind(p.characters, id, 'Character') }
+    }
+    case 'remove_character': {
+      const id = pick(args, ['id', 'characterId'])
+      mustFind(p.characters, id, 'Character')
+      commit(session, (draft) => { draft.characters = draft.characters.filter((c) => c.id !== id) })
+      return { ok: true, revision: p.revision, remaining: p.characters.length }
     }
     case 'add_caption': {
       const text = pick(args, ['text', 'content'])
@@ -1023,6 +1118,10 @@ export const TOOLS = [
   { name: 'add_text', description: 'Add a Kurdish text overlay on the video: content, start, duration, x/y (%), fontSize (at 1280 stage), color, background, fontWeight, animation (fade|pop|slide|typewriter|none), borderWidth+borderColor outline, shadow 0..1.', inputSchema: O({ content: S('Text (required)'), start: N('Start s'), duration: N('Duration s'), x: N('X %'), y: N('Y %'), fontSize: N('Font size'), color: S('Color'), background: S('Plate color or empty'), fontWeight: N('400-900'), animation: S('Animation'), align: S('center|right|left'), borderWidth: N('Outline px'), borderColor: S('Outline color'), shadow: N('Shadow 0..1') }, ['content']) },
   { name: 'update_text', description: 'Patch a text overlay by id (content, timing, position, size, color, animation…).', inputSchema: O({ id: S('Text id'), content: S('Content'), start: N('Start'), duration: N('Duration'), x: N('X %'), y: N('Y %'), fontSize: N('Size'), color: S('Color'), background: S('Background'), animation: S('Animation') }, ['id']) },
   { name: 'remove_text', description: 'Delete a text overlay by id.', inputSchema: O({ id: S('Text id') }, ['id']) },
+  { name: 'list_people', description: 'List the 3D low-poly people available (ids, Kurdish names, default part colours).', inputSchema: O({}) },
+  { name: 'add_character', description: 'Add a 3D person on the stage. personId: waldo|man71|woman215|man226|man278|woman210|man161|man66. Options: start, duration, x/y (% centre), scale, mode (drop=physics fall+bounce, walk, still), vx/vy (throw velocity %/s), gravity, bounce 0..0.95, spin deg/s, groundY (% feet line), flipX, opacity, colours skin/hair/shirt/pants/shoes/eyes (hex), waldoPattern (keep Waldo stripes).', inputSchema: O({ personId: S('Person id'), start: N('Start s'), duration: N('Duration s'), x: N('X %'), y: N('Y %'), scale: N('Scale'), mode: S('drop|walk|still'), vx: N('Velocity X %/s'), vy: N('Velocity Y %/s'), gravity: N('Gravity %/s^2'), bounce: N('Bounce 0..0.95'), spin: N('Spin deg/s'), groundY: N('Ground line %'), flipX: { type: 'boolean' }, opacity: N('Opacity 0..1'), skin: S('Skin hex'), hair: S('Hair hex'), shirt: S('Shirt hex'), pants: S('Pants hex'), shoes: S('Shoes hex'), eyes: S('Eye hex'), waldoPattern: { type: 'boolean' } }) },
+  { name: 'update_character', description: 'Update a 3D character by id (same fields as add_character, incl. nested colors object).', inputSchema: O({ id: S('Character id (required)'), personId: S('Person id'), start: N('Start s'), duration: N('Duration s'), x: N('X %'), y: N('Y %'), scale: N('Scale'), mode: S('drop|walk|still'), vx: N('VX'), vy: N('VY'), gravity: N('Gravity'), bounce: N('Bounce'), spin: N('Spin'), groundY: N('Ground %'), skin: S('Skin hex'), hair: S('Hair hex'), shirt: S('Shirt hex'), pants: S('Pants hex'), shoes: S('Shoes hex'), eyes: S('Eye hex'), waldoPattern: { type: 'boolean' } }, ['id']) },
+  { name: 'remove_character', description: 'Remove a 3D character by id.', inputSchema: O({ id: S('Character id (required)') }, ['id']) },
   { name: 'add_caption', description: 'Add a Kurdish caption. Defaults: after the last caption, 3s long.', inputSchema: O({ text: S('Caption text (required)'), start: N('Start s'), end: N('End s'), duration: N('Duration s') }, ['text']) },
   { name: 'update_caption', description: 'Patch a caption (text/start/end).', inputSchema: O({ id: S('Caption id'), text: S('Text'), start: N('Start'), end: N('End') }, ['id']) },
   { name: 'remove_caption', description: 'Delete a caption by id.', inputSchema: O({ id: S('Caption id') }, ['id']) },

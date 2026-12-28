@@ -5,13 +5,14 @@ import { MobileTimeline } from './MobileTimeline'
 import { McpPanel } from './McpPanel'
 import { ExportModal, ProjectsModal } from './Modals'
 import { useStudioStore, type PanelTab } from '../store/useStudioStore'
-import { IconBot, IconCaption, IconCopy, IconDownload, IconFilm, IconFolder, IconGauge, IconHome, IconImage, IconMusic, IconPalette, IconPlus, IconScissors, IconSliders, IconSparkles, IconText, IconTrash } from './Icons'
+import { IconBot, IconCaption, IconCopy, IconDownload, IconFilm, IconFolder, IconGauge, IconHome, IconImage, IconMusic, IconPalette, IconPerson, IconPlus, IconScissors, IconSliders, IconSparkles, IconText, IconTrash } from './Icons'
 
 // Bottom dock tabs (CapCut-style): icon + Kurdish label, mapped to the real panel tabs.
 const TABS: { id: PanelTab; label: string; icon: typeof IconImage }[] = [
   { id: 'media', label: 'میدیا', icon: IconImage },
   { id: 'clip', label: 'دەستکاری', icon: IconFilm },
   { id: 'text', label: 'دەق', icon: IconText },
+  { id: 'chars', label: 'کارەکتەر', icon: IconPerson },
   { id: 'captions', label: 'ژێرنووس', icon: IconCaption },
   { id: 'audio', label: 'دەنگ', icon: IconMusic },
   { id: 'fx', label: 'کاریگەری', icon: IconSparkles },

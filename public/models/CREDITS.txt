@@ -1,0 +1,13 @@
+people.glb — 3D low-poly people used by Sipan Effects' character layer.
+
+Derived from "Lowpoly People + Waldo" by Loïc Norgeot (Sketchfab):
+https://sketchfab.com/3d-models/lowpoly-people-waldo-9ec7a14729aa490fa712e51c217db0f5
+
+License: Creative Commons Attribution 4.0 International (CC-BY-4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Eight people were extracted from the original crowd scene and reworked:
+transformed to Y-up, per-face body-part categories baked in
+(skin / hair / shirt / pants / shoes), and eye anchor points stored in
+node extras. Regenerate with: python3 scripts/extract-people.py
+(requires the original GLB from the Sketchfab page above).

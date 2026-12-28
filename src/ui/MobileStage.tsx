@@ -7,6 +7,7 @@ import { drawDemoScene } from '../scene/demoScene'
 import { runExport } from '../exporter'
 import { animStyle, fmt } from './stageUtils'
 import { useStudioStore } from '../store/useStudioStore'
+import { CharacterLayer } from './CharacterLayer'
 import { IconFit, IconFlip, IconFullscreen, IconPlay, IconRotate } from './Icons'
 
 /**
@@ -274,6 +275,9 @@ export function MobileStage() {
               <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-black" style={{ height: '9%' }} />
             </>
           )}
+
+          {/* 3D people layer */}
+          <CharacterLayer boxW={box.w} boxH={box.h} />
 
           {/* text overlays */}
           {visibleTexts.map((tx) => {

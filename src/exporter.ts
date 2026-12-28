@@ -4,6 +4,7 @@ import {
   projectDuration, type ClipValues,
 } from './model/catalog'
 import { drawDemoScene } from './scene/demoScene'
+import { CharacterRenderer } from './character/scene'
 import { useStudioStore } from './store/useStudioStore'
 
 export async function runExport(getVideo: () => HTMLVideoElement | null) {
@@ -28,6 +29,18 @@ export async function runExport(getVideo: () => HTMLVideoElement | null) {
   const done = new Promise<void>((res) => { recorder.onstop = () => res() })
 
     s.setPlaying(false)
+  // 3D people: warm up the WebGL layer before recording so no frame misses them.
+  let charLayer: { renderer: CharacterRenderer; canvas: HTMLCanvasElement } | null = null
+  if ((p.characters?.length ?? 0) > 0 && p.tracks?.characters !== false) {
+    try {
+      const cc = document.createElement('canvas')
+      cc.width = outW; cc.height = outH
+      const cr = new CharacterRenderer(cc)
+      await cr.ensureLoaded()
+      cr.setSize(outW, outH, p.width, p.height)
+      charLayer = { renderer: cr, canvas: cc }
+    } catch { charLayer = null }
+  }
   recorder.start(250)
   const t0 = performance.now()
   s.setExportProgress(0)
@@ -36,7 +49,7 @@ export async function runExport(getVideo: () => HTMLVideoElement | null) {
   await new Promise<void>((resolve) => {
     const frame = () => {
       const elapsed = Math.min(total, (performance.now() - t0) / 1000)
-      drawExportFrame(ctx, p, elapsed, outW, outH, getVideo, settings)
+      drawExportFrame(ctx, p, elapsed, outW, outH, getVideo, settings, charLayer)
       s.setExportProgress(total > 0 ? elapsed / total : 1)
       if (elapsed < total) requestAnimationFrame(frame)
       else resolve()
@@ -46,6 +59,7 @@ export async function runExport(getVideo: () => HTMLVideoElement | null) {
 
   recorder.stop()
   await done
+  charLayer?.renderer.dispose()
     s.setExportProgress(null)
   const video = getVideo()
   if (video) video.pause()
@@ -60,7 +74,7 @@ export async function runExport(getVideo: () => HTMLVideoElement | null) {
   s.notify('ڤیدیۆکە هەناردەکرا و داگیرسا ✓')
 }
 
-function drawExportFrame(ctx: CanvasRenderingContext2D, p: Project, t: number, w: number, h: number, getVideo: () => HTMLVideoElement | null, settings?: { burnTexts: boolean; burnCaptions: boolean }) {
+function drawExportFrame(ctx: CanvasRenderingContext2D, p: Project, t: number, w: number, h: number, getVideo: () => HTMLVideoElement | null, settings?: { burnTexts: boolean; burnCaptions: boolean }, charLayer?: { renderer: CharacterRenderer; canvas: HTMLCanvasElement } | null) {
   const c = activeClipAt(p, t)
   const projectFilter = buildCssFilter(p)
   ctx.fillStyle = '#0b0714'
@@ -105,6 +119,17 @@ function drawExportFrame(ctx: CanvasRenderingContext2D, p: Project, t: number, w
     vg.addColorStop(0, 'rgba(0,0,0,0)')
     vg.addColorStop(1, `rgba(0,0,0,${(0.55 * p.effects.vignette.intensity).toFixed(2)})`)
     ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h)
+  }
+  // 3D people (under the texts, same order as the preview)
+  if (charLayer) {
+    try {
+      charLayer.renderer.render(p, t)
+      ctx.save()
+      ctx.globalAlpha = 1
+      try { ctx.filter = 'none' } catch { /* noop */ }
+      ctx.drawImage(charLayer.canvas, 0, 0, w, h)
+      ctx.restore()
+    } catch { /* characters are best-effort in export */ }
   }
   // burned-in texts (with border/shadow like the preview)
   const scale = w / 1280

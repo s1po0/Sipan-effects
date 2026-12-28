@@ -33,6 +33,10 @@ npm run mcp     # MCP server (HTTP): http://0.0.0.0:8787/mcp — لە ترمین
   کوردی بە کات.
 - **فلتەر و کاریگەری و ڕەنگ**: ١٢ فلتەر (سینەمایی، غروبی نەورۆز، ڤینتاژ…)، ٦ پڕێسێتی
   ئامادە، ٦ کاریگەری (ڤینیێت، دەنگۆک، درەوشانەوە، شریتی سینەما…)، ڕێکخستنی ڕەنگ.
+- **مرۆڤی سێ-ڕەهەندی (کارەکتەر 3D)**: ٨ مرۆڤی لووپۆلی لە مۆدێڵی GLB ـی «Lowpoly People +
+  Waldo» ـی Loïc Norgeot (CC-BY 4.0، بروانە `public/models/CREDITS.txt`) دەخەیتە سەر
+  ڤیدیۆکە. فیزیای کەوتن و هەڵگەڕە (gravity/bounce/spin)، ڕۆیشتن یان وەستان، و گۆڕینی
+  ڕەنگی پێست، قژ، چاو، کراس، پانتۆڵ و پێڵاو — لە پانێڵی «کارەکتەر 3D» لە هەناردەشدا دەردەچن.
 - **ڕەنگ و دەنگ**: قەبارەی ئاسۆیی 16:9 / ڕیڵز 9:16 / چوارگۆشە 1:1، مۆسیقا و بەرزی دەنگی.
 - **هەناردەکردن (Export)**: ڕێکخستنی ستۆدیۆکە خۆی ڤیدیۆی تەواو (بە دەق و فلتەر و ژێرنووسەوە)
   دەردەهێنێت بۆ دابەزاندن (webm/mp4 بەپێی وێبگەڕ).
@@ -40,7 +44,7 @@ npm run mcp     # MCP server (HTTP): http://0.0.0.0:8787/mcp — لە ترمین
 
 ## MCP — کۆنترۆڵی تەواوی agent لەسەر ڤیدیۆکە
 
-سیروێری MCP (٤١ ئامراز) هەمان مۆدێلی پڕۆژەی ستۆدیۆکە بەڕێوە دەبات:
+سیروێری MCP (٤٥ ئامراز) هەمان مۆدێلی پڕۆژەی ستۆدیۆکە بەڕێوە دەبات:
 
 | گروپ | ئامرازەکان |
 |---|---|
@@ -49,6 +53,7 @@ npm run mcp     # MCP server (HTTP): http://0.0.0.0:8787/mcp — لە ترمین
 | کلێپ | `add_clip` · `update_clip` · `split_clip` · `duplicate_clip` · `move_clip` · `remove_clip` |
 | دەق و ژێرنووس | `add_text`/`update_text`/`remove_text` · `add_caption`/`update_caption`/`remove_caption` |
 | ڕووخسار و دەنگ | `set_filter` · `set_adjustments` · `set_effect` · `set_transition` · `set_audio` · `apply_preset` |
+| مرۆڤی 3D | `list_people` · `add_character` · `update_character` · `remove_character` |
 | جووڵە و نیشانە | `set_keyframe` · `remove_keyframe` · `list_keyframes` · `set_caption_style` · `set_track_visibility` · `add_marker`/`update_marker`/`remove_marker` |
 | دەرچوون و پاراستن | `export_manifest` (ffmpeg) · `validate_project` · `undo` · `redo` |
 

@@ -1,5 +1,5 @@
 import type {
-  Adjustments, Caption, CaptionStyle, Clip, ClipCrop, ClipKeyframe, DemoScene, EffectSpec, EffectState,
+  Adjustments, Caption, CaptionStyle, CharacterOverlay, Clip, ClipCrop, ClipKeyframe, DemoScene, EffectSpec, EffectState,
   FilterSpec, Marker, MaskId, PresetSpec, Project, TextOverlay, TransitionId,
 } from '../types'
 
@@ -145,6 +145,7 @@ export function projectDuration(p: Project): number {
     ...p.clips.map((c) => c.start + c.duration),
     ...p.texts.map((t) => t.start + t.duration),
     ...p.captions.map((c) => c.end),
+    ...(p.characters || []).map((c) => c.start + c.duration),
   ]
   return Math.max(6, ...ends, 0)
 }
@@ -153,6 +154,9 @@ export const activeClipAt = (p: Project, t: number) =>
   p.clips.find((c) => t >= c.start && t < c.start + c.duration) || null
 export const activeTextsAt = (p: Project, t: number) =>
   p.texts.filter((x) => t >= x.start && t < x.start + x.duration)
+export const activeCharactersAt = (p: Project, t: number) =>
+  (p.characters || []).filter((c) => t >= c.start && t < c.start + c.duration)
+
 export const activeCaptionAt = (p: Project, t: number) =>
   p.captions.find((c) => t >= c.start && t < c.end) || null
 
@@ -310,6 +314,68 @@ export function makeCaption(partial: Partial<Caption>): Caption {
   return { id: partial.id || uid('cap'), text: partial.text ?? '', start, end }
 }
 
+
+/** 3D low-poly people bundled in public/models/people.glb (extracted from
+ * "Lowpoly People + Waldo" by Loic Norgeot, CC-BY-4.0 — see CREDITS there).
+ * Each person carries baked per-face part categories (skin/hair/shirt/
+ * pants/shoes) so body colours can be changed freely in the studio. */
+export interface PersonSpec {
+  id: string
+  nameKu: string
+  skin: string; hair: string; shirt: string; pants: string; shoes: string; eyes: string
+  waldoPattern: boolean
+}
+
+export const PEOPLE: PersonSpec[] = [
+  { id: 'waldo', nameKu: 'والدۆ', skin: '#f6d2b3', hair: '#8a4b2a', shirt: '#e02424', pants: '#009ddb', shoes: '#96613f', eyes: '#20242a', waldoPattern: true },
+  { id: 'man71', nameKu: 'پیاو ١', skin: '#e8b08a', hair: '#232323', shirt: '#374151', pants: '#1f2937', shoes: '#111111', eyes: '#3b2314', waldoPattern: false },
+  { id: 'woman215', nameKu: 'خانم بە چاویلکە', skin: '#f1c6a5', hair: '#5b3a1e', shirt: '#0f766e', pants: '#111827', shoes: '#7c2d12', eyes: '#1d4ed8', waldoPattern: false },
+  { id: 'man226', nameKu: 'پیاوی درێژ', skin: '#caa173', hair: '#111111', shirt: '#7f1d1d', pants: '#292524', shoes: '#000000', eyes: '#365314', waldoPattern: false },
+  { id: 'man278', nameKu: 'پیاوی کیفدار', skin: '#dcb083', hair: '#4a2f1d', shirt: '#1e3a5f', pants: '#374151', shoes: '#92400e', eyes: '#92400e', waldoPattern: false },
+  { id: 'woman210', nameKu: 'خانم ٢', skin: '#f6d7c4', hair: '#111827', shirt: '#be185d', pants: '#312e81', shoes: '#111111', eyes: '#047857', waldoPattern: false },
+  { id: 'man161', nameKu: 'پیاوی گەورە', skin: '#b97f56', hair: '#0a0a0a', shirt: '#14532d', pants: '#451a03', shoes: '#1c1917', eyes: '#7c2d12', waldoPattern: false },
+  { id: 'man66', nameKu: 'پیاو ٣', skin: '#e5b78f', hair: '#6b4423', shirt: '#b45309', pants: '#1e3a5f', shoes: '#44403c', eyes: '#1e40af', waldoPattern: false },
+]
+
+export const personById = (id: string): PersonSpec => PEOPLE.find((x) => x.id === id) || PEOPLE[0]
+
+const HEX = /^#[0-9a-f]{6}$/i
+const hexOr = (v: unknown, fb: string) => (typeof v === 'string' && HEX.test(v) ? v : fb)
+
+export function makeCharacter(partial: Partial<CharacterOverlay> = {}): CharacterOverlay {
+  const d = personById(String(partial.personId || 'waldo'))
+  return {
+    id: partial.id || uid('char'),
+    personId: d.id,
+    start: clamp(partial.start ?? 0, 0, 3600, 0),
+    duration: clamp(partial.duration ?? 4, 0.3, 600, 4),
+    x: clamp(partial.x ?? 50, -20, 120, 50),
+    y: clamp(partial.y ?? 55, -20, 120, 55),
+    scale: clamp(partial.scale ?? 0.55, 0.1, 2, 0.55),
+    mode: partial.mode === 'walk' || partial.mode === 'still' ? partial.mode : 'drop',
+    vx: clamp(partial.vx ?? 0, -120, 120, 0),
+    vy: clamp(partial.vy ?? 0, -300, 200, 0),
+    gravity: clamp(partial.gravity ?? 220, 0, 600, 220),
+    bounce: clamp(partial.bounce ?? 0.55, 0, 0.95, 0.55),
+    spin: clamp(partial.spin ?? 0, -720, 720, 0),
+    groundY: clamp(partial.groundY ?? 96, 10, 110, 96),
+    flipX: partial.flipX === true,
+    opacity: clamp(partial.opacity ?? 1, 0, 1, 1),
+    skin: hexOr(partial.skin, d.skin),
+    hair: hexOr(partial.hair, d.hair),
+    shirt: hexOr(partial.shirt, d.shirt),
+    pants: hexOr(partial.pants, d.pants),
+    shoes: hexOr(partial.shoes, d.shoes),
+    eyes: hexOr(partial.eyes, d.eyes),
+    waldoPattern: typeof partial.waldoPattern === 'boolean' ? partial.waldoPattern : d.waldoPattern,
+  }
+}
+
+/** Colour presets offered in the character panel. */
+export const SKIN_TONES = ['#ffe0bd', '#f1c27d', '#e8b08a', '#caa173', '#b97f56', '#7c4a2d']
+export const HAIR_COLORS = ['#111111', '#3a2415', '#6b4423', '#a16207', '#d6c08a', '#b91c1c', '#9ca3af', '#f8fafc', '#2563eb', '#db2777']
+export const EYE_COLORS = ['#3b2314', '#20242a', '#1d4ed8', '#047857', '#92600e', '#6d28d9']
+
 /** A fresh empty project — the app always starts here; no bundled demo. */
 export function blankProject(): Project {
   return {
@@ -318,7 +384,7 @@ export function blankProject(): Project {
     width: 1280, height: 720, fps: 30,
     revision: 1,
     updatedAt: new Date().toISOString(),
-    clips: [], texts: [], captions: [], markers: [],
+    clips: [], texts: [], captions: [], characters: [], markers: [],
     filterId: 'none', filterIntensity: 1,
     adjustments: { ...DEFAULT_ADJUSTMENTS },
     effects: {
@@ -331,7 +397,7 @@ export function blankProject(): Project {
     },
     audio: { music: null, volume: 0.8, muted: false },
     captionStyle: 'pill',
-    tracks: { video: true, texts: true, captions: true },
+    tracks: { video: true, texts: true, captions: true, characters: true },
   }
 }
 
@@ -362,6 +428,7 @@ export function normalizeProject(raw: unknown): Project {
     clips: Array.isArray(r.clips) ? r.clips.map((c: any) => makeClip(c || {})) : base.clips,
     texts: Array.isArray(r.texts) ? r.texts.map((t: any) => makeText(t || {})) : base.texts,
     captions: Array.isArray(r.captions) ? r.captions.map((c: any) => makeCaption(c || {})) : base.captions,
+    characters: Array.isArray(r.characters) ? r.characters.map((c: any) => makeCharacter(c || {})) : [],
     filterId: filterById(String(r.filterId || '')).id,
     filterIntensity: clamp(num(r.filterIntensity, 1), 0, 1, 1),
     adjustments: {
@@ -384,6 +451,7 @@ export function normalizeProject(raw: unknown): Project {
       video: r.tracks?.video !== false,
       texts: r.tracks?.texts !== false,
       captions: r.tracks?.captions !== false,
+      characters: r.tracks?.characters !== false,
     },
     markers: Array.isArray(r.markers)
       ? r.markers.map(normalizeMarker).filter(Boolean) as Marker[]
