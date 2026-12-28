@@ -166,6 +166,15 @@ const RESOURCES = [
 async function toolResult(rowId: string, name: string, args: Any): Promise<Any> {
   const c = await loadCore();
   const sess = await getSession(rowId);
+  // Optimistic concurrency: a studio push must name the server revision
+  // it was edited against. Stale pushes are rejected so the studio can
+  // reload + three-way merge instead of overwriting agent edits.
+  // (Agents calling import_project without baseRevision are unaffected.)
+  if (name === 'import_project' && typeof args?.baseRevision === 'number') {
+    if (args.baseRevision !== sess.project.revision) {
+      return { isError: true, content: [txt(`STALE_BASE_REVISION server=${sess.project.revision} base=${args.baseRevision}`)] };
+    }
+  }
   const before = JSON.stringify(sess.project ?? null);
   const data = c.callTool(sess, name, args || {});
   if (JSON.stringify(sess.project ?? null) !== before) {

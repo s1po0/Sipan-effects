@@ -178,9 +178,11 @@ interface StudioState {
 }
 
 export const useStudioStore = create<StudioState>((set, get) => {
-  const commit = (next: Project, message?: string) => {
+  const commit = (next: Project, message?: string, keepRevision = false) => {
     const cur = get().project
-    next.revision = (cur.revision || 0) + 1
+    // Loads (pull/history) preserve the incoming revision so studio and
+    // server revision counters stay comparable for sync base checks.
+    if (!keepRevision) next.revision = (cur.revision || 0) + 1
     next.updatedAt = new Date().toISOString()
     persist(next)
     set({
@@ -248,7 +250,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
 
     loadProject: (raw, message) => {
       const next = normalizeProject(raw)
-      commit(next, message)
+      commit(next, message, true)
       const first = next.clips[0]
       set({
         time: 0, playing: false, rate: 1,

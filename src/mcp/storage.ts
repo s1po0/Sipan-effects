@@ -9,7 +9,7 @@
  */
 
 export const SUPABASE_URL = 'https://cbkddsztcivllpwzflkx.supabase.co'
-const ANON_KEY =
+export const SUPABASE_ANON_KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNia2Rkc3p0Y2l2bGxwd3pmbGt4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM5OTAxMDIsImV4cCI6MjA5OTU2NjEwMn0.vZV8dczIPBS0DQwR7qH5lC5sd64YJNIb9IQaVnDxmkM'
 export const CLIPS_BUCKET = 'clips'
 
@@ -38,8 +38,8 @@ export async function uploadClipBlob(
   const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${CLIPS_BUCKET}/${path}`, {
     method: 'POST',
     headers: {
-      apikey: ANON_KEY,
-      Authorization: `Bearer ${ANON_KEY}`,
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
       'Content-Type': blob.type || 'application/octet-stream',
       'x-upsert': 'true',
     },
