@@ -102,6 +102,8 @@ interface StudioState {
   snapEnabled: boolean
   zoomPps: number
   panel: PanelTab
+  /** Mobile bottom-sheet visibility (ignored on desktop). */
+  sheetOpen: boolean
   mcpOpen: boolean
   projectsOpen: boolean
   shortcutsOpen: boolean
@@ -128,6 +130,7 @@ interface StudioState {
   selectCaption: (id: string | null) => void
   selectKeyframe: (id: string | null) => void
   setPanel: (panel: PanelTab) => void
+  setSheetOpen: (open: boolean) => void
   setTime: (t: number) => void
   setPlaying: (playing: boolean) => void
   setLoop: (loop: boolean) => void
@@ -180,6 +183,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     snapEnabled: true,
     zoomPps: 34,
     panel: 'media',
+    sheetOpen: false,
     mcpOpen: false,
     projectsOpen: false,
     shortcutsOpen: false,
@@ -276,6 +280,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     selectCaption: (id) => set({ selectedCaptionId: id, panel: 'captions' }),
     selectKeyframe: (id) => set({ selectedKeyframeId: id }),
     setPanel: (panel) => set({ panel }),
+    setSheetOpen: (sheetOpen) => set({ sheetOpen }),
     setTime: (t) => set({ time: Math.max(0, Math.min(t, projectDuration(get().project))) }),
     setPlaying: (playing) => set({ playing }),
     setLoop: (loop) => set({ loop }),

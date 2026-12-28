@@ -4,6 +4,7 @@ import { TopBar } from './ui/TopBar'
 import { Preview } from './ui/Preview'
 import { Timeline } from './ui/Timeline'
 import { Panels } from './ui/Panels'
+import { MobileDock, MobileSheet, MobileTopBar } from './ui/MobileChrome'
 import { McpPanel } from './ui/McpPanel'
 import { ExportModal, ProjectsModal, ShortcutsModal } from './ui/Modals'
 import { IconCheck } from './ui/Icons'
@@ -121,12 +122,15 @@ export default function App() {
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-ink" dir="rtl">
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-56 bg-[radial-gradient(ellipse_at_top,rgba(255,77,141,.16),transparent_65%)]" />
-      <TopBar />
+      <div className="lg:hidden"><MobileTopBar /></div>
+      <div className="hidden lg:block"><TopBar /></div>
       <main className="relative z-10 flex min-h-0 flex-1 flex-col lg:flex-row">
-        <div className="flex min-w-0 shrink-0 flex-col lg:min-h-0 lg:flex-1">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <Preview />
           <Timeline />
         </div>
+        <MobileSheet />
+        <MobileDock />
         <Panels />
       </main>
       <McpPanel />

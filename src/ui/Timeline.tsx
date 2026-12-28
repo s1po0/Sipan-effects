@@ -26,6 +26,7 @@ interface DragState {
 export function Timeline() {
   const project = useStudioStore((s) => s.project)
   const time = useStudioStore((s) => s.time)
+  const playing = useStudioStore((s) => s.playing)
   const pps = useStudioStore((s) => s.zoomPps)
   const snapEnabled = useStudioStore((s) => s.snapEnabled)
   const selectedClipId = useStudioStore((s) => s.selectedClipId)
@@ -45,13 +46,14 @@ export function Timeline() {
   const endTransaction = useStudioStore((s) => s.endTransaction)
   const notify = useStudioStore((s) => s.notify)
   const setPanel = useStudioStore((s) => s.setPanel)
+  const setSheetOpen = useStudioStore((s) => s.setSheetOpen)
   const addDemoScene = useStudioStore((s) => s.addDemoScene)
 
   const trackAreaRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<DragState | null>(null)
   const scrubRef = useRef(false)
   const duration = projectDuration(project)
-  const innerW = Math.max(420, duration * pps + 24)
+  const innerW = Math.max(260, duration * pps + 24)
 
   const ticks = useMemo(() => {
     const arr: number[] = []
@@ -200,52 +202,80 @@ export function Timeline() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // While playing, keep the playhead in view (scroll the timeline to follow).
+  useEffect(() => {
+    if (!playing) return
+    const el = trackAreaRef.current
+    if (!el) return
+    const x = time * pps
+    const viewL = el.scrollLeft
+    const viewW = el.clientWidth
+    if (x < viewL + 24 || x > viewL + viewW - 90) {
+      el.scrollTo({ left: Math.max(0, x - viewW * 0.25), behavior: 'smooth' })
+    }
+  }, [time, playing, pps])
+
   return (
-    <div className="shrink-0 border-t border-white/10 bg-plum/70 px-3 pb-2.5 pt-1.5 backdrop-blur">
-      <div className="mb-1 flex flex-wrap items-center gap-1.5">
-        <span className="text-xs font-extrabold text-white/90">هێڵی کاتی</span>
-        <span className="font-mono text-[11px] tabular-nums text-white/50" dir="ltr">{fmt(time)} / {fmt(duration)}</span>
-        <div className="flex-1" />
-        <button onClick={() => setSnapEnabled(!snapEnabled)} className={`chip flex items-center gap-1 ${snapEnabled ? 'chip-on' : ''}`} title="چەسپاندن بە کەنارەکان و کاتی پەخش">
-          <IconMagnet className="h-3.5 w-3.5" /> چەسپاندن
-        </button>
-        <button onClick={fitZoom} className="chip flex items-center gap-1" title="گونجاندنی زۆوم بە شاشە"><IconFit className="h-3.5 w-3.5" /> گونجان</button>
+    <div className="shrink-0 select-none border-t border-white/10 bg-plum/70 px-2 pb-2 pt-1.5 backdrop-blur sm:px-3">
+      <div className="mb-1 flex items-center gap-1.5">
+        <span className="shrink-0 text-xs font-extrabold text-white/90">هێڵی کاتی</span>
+        <span className="shrink-0 font-mono text-[11px] tabular-nums text-white/50" dir="ltr">{fmt(time)} / {fmt(duration)}</span>
+        <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5">
+          <button onClick={() => setSnapEnabled(!snapEnabled)} className={`chip flex shrink-0 items-center gap-1 ${snapEnabled ? 'chip-on' : ''}`} title="چەسپاندن بە کەنارەکان و کاتی پەخش">
+            <IconMagnet className="h-3.5 w-3.5" /> <span className="hidden min-[420px]:inline">چەسپاندن</span>
+          </button>
+          <button onClick={fitZoom} className="chip flex shrink-0 items-center gap-1" title="گونجاندنی زۆوم بە شاشە"><IconFit className="h-3.5 w-3.5" /> <span className="hidden min-[420px]:inline">گونجان</span></button>
         <button
           onClick={() => updateProject((p) => {
             p.markers.push({ id: uid('marker'), time: Math.round(time * 10) / 10, label: `مارکەر ${p.markers.length + 1}`, color: '#f5c542' })
             p.markers.sort((a, b) => a.time - b.time)
           }, 'مارکەر زیادکرا')}
-          className="chip flex items-center gap-1" title="زیادکردنی مارکەر لە کاتی پەخش (M)"
-        >
-          <IconFlag className="h-3.5 w-3.5 text-amber-300" /> مارکەر
+          className="chip flex shrink-0 items-center gap-1" title="زیادکردنی مارکەر لە کاتی پەخش (M)"
+          >
+            <IconFlag className="h-3.5 w-3.5 text-amber-300" /> <span className="hidden min-[420px]:inline">مارکەر</span>
         </button>
-        <label className="flex items-center gap-1.5 text-[11px] text-white/60">
-          گەورەکردن
-          <input type="range" min={10} max={110} value={pps} onChange={(e) => setZoomPps(Number(e.target.value))} className="w-20 sm:w-28" dir="ltr" />
-        </label>
-        <button className="chip flex items-center gap-1" onClick={() => setPanel('text')}><IconPlus className="h-3 w-3" /> دەق</button>
-        <button className="chip flex items-center gap-1" onClick={() => setPanel('captions')}><IconPlus className="h-3 w-3" /> ژێرنووس</button>
+          <button onClick={() => setZoomPps(pps / 1.3)} className="chip flex shrink-0 items-center px-2 font-mono min-[560px]:hidden" title="کەمکردنەوەی زۆوم">−</button>
+          <button onClick={() => setZoomPps(pps * 1.3)} className="chip flex shrink-0 items-center px-2 font-mono min-[560px]:hidden" title="گەورەکردنەوەی زۆوم">+</button>
+          <label className="hidden shrink-0 items-center gap-1.5 text-[11px] text-white/60 min-[560px]:flex">
+            گەورەکردن
+            <input type="range" min={10} max={110} value={pps} onChange={(e) => setZoomPps(Number(e.target.value))} className="w-24" dir="ltr" />
+          </label>
+          <button className="chip flex shrink-0 items-center gap-1" onClick={() => { setPanel('text'); setSheetOpen(true) }}><IconPlus className="h-3 w-3" /> <span className="hidden min-[420px]:inline">دەق</span></button>
+          <button className="chip flex shrink-0 items-center gap-1" onClick={() => { setPanel('captions'); setSheetOpen(true) }}><IconPlus className="h-3 w-3" /> <span className="hidden min-[420px]:inline">ژێرنووس</span></button>
+        </div>
       </div>
 
       <div className="flex items-stretch gap-2">
-        <div className="flex w-[68px] shrink-0 flex-col text-[10px] font-bold leading-tight text-white/55">
+        <div className="flex w-[40px] shrink-0 flex-col text-[10px] font-bold leading-tight text-white/55 sm:w-[86px]">
           <span className="h-[18px]" />
-          <span className="flex h-[34px] items-center gap-1">
-            <IconFilm className="h-3.5 w-3.5 text-neon" /> ڤیدیۆ
-            <button onClick={() => toggleTrack('video')} className="text-white/70 active:scale-90" title="شاراندن/پیشاندانی تراک">
+          <span className="flex h-[36px] items-center justify-center gap-1 sm:justify-start">
+            <button onClick={() => toggleTrack('video')} className="grid h-6 w-6 shrink-0 place-items-center rounded-md transition hover:bg-white/10 active:scale-90" title="ڤیدیۆ — بۆ شاراندن/پیشاندان دابگرە">
+              <IconFilm className={`h-4 w-4 ${project.tracks.video ? 'text-neon' : 'text-red-300/50'}`} />
+            </button>
+            <span className="hidden sm:inline">ڤیدیۆ</span>
+            <button onClick={() => toggleTrack('video')} className="hidden h-6 w-6 shrink-0 place-items-center rounded-md text-white/70 active:scale-90 sm:grid" title="شاراندن/پیشاندانی تراک">
               {project.tracks.video ? <IconEye className="h-3.5 w-3.5" /> : <IconEyeOff className="h-3.5 w-3.5 text-red-300" />}
             </button>
           </span>
-          <span className="flex h-[15px] items-center gap-1 text-amber-300/90"><span className="inline-block h-2 w-2 rotate-45 bg-amber-300" /> کیفریم</span>
-          <span className="flex h-[26px] items-center gap-1">
-            <IconText className="h-3.5 w-3.5 text-violet-300" /> دەق
-            <button onClick={() => toggleTrack('texts')} className="text-white/70 active:scale-90" title="شاراندن/پیشاندانی تراک">
+          <span className="flex h-[18px] items-center justify-center gap-1 text-amber-300/90 sm:justify-start">
+            <span className="inline-block h-2.5 w-2.5 shrink-0 rotate-45 bg-amber-300" />
+            <span className="hidden sm:inline">کیفریم</span>
+          </span>
+          <span className="flex h-[34px] items-center justify-center gap-1 sm:justify-start">
+            <button onClick={() => toggleTrack('texts')} className="grid h-6 w-6 shrink-0 place-items-center rounded-md transition hover:bg-white/10 active:scale-90" title="دەق — بۆ شاراندن/پیشاندان دابگرە">
+              <IconText className={`h-4 w-4 ${project.tracks.texts ? 'text-violet-300' : 'text-red-300/50'}`} />
+            </button>
+            <span className="hidden sm:inline">دەق</span>
+            <button onClick={() => toggleTrack('texts')} className="hidden h-6 w-6 shrink-0 place-items-center rounded-md text-white/70 active:scale-90 sm:grid" title="شاراندن/پیشاندانی تراک">
               {project.tracks.texts ? <IconEye className="h-3.5 w-3.5" /> : <IconEyeOff className="h-3.5 w-3.5 text-red-300" />}
             </button>
           </span>
-          <span className="flex h-[20px] items-center gap-1">
-            <IconCaption className="h-3.5 w-3.5 text-teal-300" /> ژێرنووس
-            <button onClick={() => toggleTrack('captions')} className="text-white/70 active:scale-90" title="شاراندن/پیشاندانی تراک">
+          <span className="flex h-[28px] items-center justify-center gap-1 sm:justify-start">
+            <button onClick={() => toggleTrack('captions')} className="grid h-6 w-6 shrink-0 place-items-center rounded-md transition hover:bg-white/10 active:scale-90" title="ژێرنووس — بۆ شاراندن/پیشاندان دابگرە">
+              <IconCaption className={`h-4 w-4 ${project.tracks.captions ? 'text-teal-300' : 'text-red-300/50'}`} />
+            </button>
+            <span className="hidden sm:inline">ژێرنووس</span>
+            <button onClick={() => toggleTrack('captions')} className="hidden h-6 w-6 shrink-0 place-items-center rounded-md text-white/70 active:scale-90 sm:grid" title="شاراندن/پیشاندانی تراک">
               {project.tracks.captions ? <IconEye className="h-3.5 w-3.5" /> : <IconEyeOff className="h-3.5 w-3.5 text-red-300" />}
             </button>
           </span>
@@ -255,11 +285,17 @@ export function Timeline() {
           ref={trackAreaRef}
           className="relative min-w-0 flex-1 cursor-pointer overflow-x-auto overflow-y-hidden rounded-xl bg-black/35 ring-1 ring-white/5"
           dir="ltr"
-          onPointerDown={seekFromEvent}
+          onPointerDown={(e) => { if (e.pointerType !== 'touch') seekFromEvent(e) }}
         >
-          <div className="relative" style={{ width: innerW, height: 121 }}>
-            {/* ruler + markers */}
-            <div className="absolute inset-x-0 top-0 h-[18px] border-b border-white/10">
+          <div className="relative" style={{ width: innerW, height: 134 }}>
+            {/* ruler + markers (drag to scrub — also on touch) */}
+            <div
+              className="absolute inset-x-0 top-0 h-[18px] cursor-ew-resize touch-none border-b border-white/10"
+              onPointerDown={(e) => { e.stopPropagation(); (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); scrubRef.current = true; seekFromEvent(e) }}
+              onPointerMove={(e) => { if (scrubRef.current) seekFromEvent(e) }}
+              onPointerUp={() => { scrubRef.current = false }}
+              onPointerCancel={() => { scrubRef.current = false }}
+            >
               {ticks.map((s) => (
                 <span key={s} className="absolute top-0.5 font-mono text-[8px] tabular-nums text-white/40" style={{ left: s * pps + 2 }}>
                   {s}s
@@ -277,7 +313,7 @@ export function Timeline() {
             </div>
 
             {/* clips track + waveform */}
-            <div className={`absolute inset-x-0 top-[18px] h-[34px] ${project.tracks.video ? '' : 'opacity-35'}`}>
+            <div className={`absolute inset-x-0 top-[18px] h-[36px] ${project.tracks.video ? '' : 'opacity-35'}`}>
               {project.clips.map((c) => {
                 const sel = c.id === selectedClipId
                 const bg = c.kind === 'demo' ? SCENE_GRAD[c.scene] : 'linear-gradient(135deg,#7c3aed,#db2777)'
@@ -293,7 +329,17 @@ export function Timeline() {
                     style={{ left: c.start * pps, width: Math.max(26, c.duration * pps), background: bg }}
                     title={`${c.name} — ${c.duration.toFixed(1)}s · بۆ جووڵان ڕابکێشە`}
                   >
-                    <span className="flex items-center gap-1 text-[10px] font-bold leading-none">
+                    {c.kind === 'image' && c.sourceUrl ? (
+                      <img src={c.sourceUrl} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90" />
+                    ) : c.kind === 'video' && c.sourceUrl ? (
+                      <video
+                        src={c.sourceUrl} muted playsInline preload="metadata" aria-hidden
+                        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90"
+                        onLoadedData={(e) => { try { e.currentTarget.currentTime = Math.max(0, c.trimStart + 0.1) } catch { /* noop */ } }}
+                      />
+                    ) : null}
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-black/35" />
+                    <span className="relative flex items-center gap-1 text-[10px] font-bold leading-none">
                       <span className="min-w-0 flex-1 truncate">{c.name}</span>
                       {c.keyframes.length > 0 && <span className="shrink-0 text-amber-200" title="کیفریمی هەیە">◆</span>}
                       {c.transition !== 'none' && <span className="shrink-0 text-amber-200" title="گۆڕەپێ (transition)">✦</span>}
@@ -308,7 +354,7 @@ export function Timeline() {
                         </button>
                       )}
                     </span>
-                    <span className="flex h-2 items-center gap-[1px] overflow-hidden" dir="ltr">
+                    <span className="relative flex h-2 items-center gap-[1px] overflow-hidden" dir="ltr">
                       {wave.map((v, i) => (
                         <span key={i} className="min-w-[1px] flex-1 rounded-sm bg-white/55" style={{ height: `${Math.max(12, v * 100)}%` }} />
                       ))}
@@ -323,7 +369,7 @@ export function Timeline() {
 
             {/* keyframes lane */}
             <div
-              className="absolute inset-x-0 top-[53px] h-[15px] cursor-copy"
+              className="absolute inset-x-0 top-[54px] h-[18px] cursor-copy"
               title="کلیک لەم هێڵەدا = زیادکردنی کیفریم لە کاتی پەخش بۆ کلێپی هەڵبژێردراو"
               onPointerDown={(e) => { e.stopPropagation(); addKeyframeAt(e.clientX) }}
             >
@@ -331,7 +377,7 @@ export function Timeline() {
                 <button
                   key={k.id}
                   onPointerDown={(e) => { e.stopPropagation(); selectKeyframe(k.id); selectClip(anchorClip.id); setTime(k.time) }}
-                  className={`absolute top-[3px] h-2.5 w-2.5 rotate-45 rounded-[2px] transition hover:scale-125 ${k.id === selectedKeyframeId ? 'bg-amber-200 ring-2 ring-white' : 'bg-amber-400 ring-1 ring-black/40'}`}
+                  className={`absolute top-[4px] h-2.5 w-2.5 rotate-45 rounded-[2px] transition hover:scale-125 ${k.id === selectedKeyframeId ? 'bg-amber-200 ring-2 ring-white' : 'bg-amber-400 ring-1 ring-black/40'}`}
                   style={{ left: k.time * pps - 5 }}
                   title={`کیفریم ${k.time.toFixed(2)}s`}
                 />
@@ -342,7 +388,7 @@ export function Timeline() {
             </div>
 
             {/* texts track */}
-            <div className={`absolute inset-x-0 top-[69px] h-[26px] ${project.tracks.texts ? '' : 'opacity-35'}`}>
+            <div className={`absolute inset-x-0 top-[72px] h-[34px] ${project.tracks.texts ? '' : 'opacity-35'}`}>
               {project.texts.map((t: TextOverlay) => (
                 <div
                   key={t.id}
@@ -350,7 +396,7 @@ export function Timeline() {
                   onPointerMove={itemMove}
                   onPointerUp={itemUp}
                   onPointerCancel={itemUp}
-                  className={`absolute top-0.5 flex h-5 cursor-grab touch-none items-center overflow-hidden rounded-md bg-violet-500/85 px-1.5 text-[10px] font-bold text-white active:cursor-grabbing ${t.id === selectedTextId ? 'ring-2 ring-white' : ''}`}
+                  className={`absolute top-[4px] flex h-[26px] cursor-grab touch-none items-center overflow-hidden rounded-md bg-violet-500/85 px-1.5 text-[10px] font-bold text-white active:cursor-grabbing ${t.id === selectedTextId ? 'ring-2 ring-white' : ''}`}
                   style={{ left: t.start * pps, width: Math.max(20, t.duration * pps) }}
                   title={`${t.content} — بۆ جووڵان ڕابکێشە`}
                 >
@@ -360,7 +406,7 @@ export function Timeline() {
             </div>
 
             {/* captions track */}
-            <div className={`absolute inset-x-0 top-[96px] h-[20px] ${project.tracks.captions ? '' : 'opacity-35'}`}>
+            <div className={`absolute inset-x-0 top-[106px] h-[28px] ${project.tracks.captions ? '' : 'opacity-35'}`}>
               {project.captions.map((c: Caption) => (
                 <div
                   key={c.id}
@@ -368,7 +414,7 @@ export function Timeline() {
                   onPointerMove={itemMove}
                   onPointerUp={itemUp}
                   onPointerCancel={itemUp}
-                  className={`absolute top-0 flex h-4 cursor-grab touch-none items-center overflow-hidden rounded bg-teal-500/80 px-1.5 text-[9px] font-bold text-white active:cursor-grabbing ${c.id === selectedCaptionId ? 'ring-2 ring-white' : ''}`}
+                  className={`absolute top-[4px] flex h-[20px] cursor-grab touch-none items-center overflow-hidden rounded bg-teal-500/80 px-1.5 text-[9px] font-bold text-white active:cursor-grabbing ${c.id === selectedCaptionId ? 'ring-2 ring-white' : ''}`}
                   style={{ left: c.start * pps, width: Math.max(18, (c.end - c.start) * pps) }}
                   title={`${c.text} — بۆ جووڵان ڕابکێشە`}
                 >

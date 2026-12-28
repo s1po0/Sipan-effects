@@ -46,7 +46,7 @@ export function Panels() {
   const panel = useStudioStore((s) => s.panel)
   const setPanel = useStudioStore((s) => s.setPanel)
   return (
-    <aside className="panel flex min-h-0 min-w-0 flex-1 flex-col lg:flex-none lg:w-[348px] lg:border-s lg:border-white/10">
+    <aside className="panel hidden min-h-0 min-w-0 flex-col lg:flex lg:flex-none lg:w-[348px] lg:border-s lg:border-white/10">
       <div className="no-scrollbar flex shrink-0 gap-1 overflow-x-auto border-b border-white/10 px-2 py-2">
         {TABS.map(({ id, label, Icon }) => (
           <button
@@ -77,7 +77,7 @@ function useSelectedClip(): Clip | null {
   return useStudioStore((s) => s.project.clips.find((c) => c.id === s.selectedClipId) || s.project.clips[0] || null)
 }
 
-function MediaPanel() {
+export function MediaPanel() {
   const project = useStudioStore((s) => s.project)
   const updateProject = useStudioStore((s) => s.updateProject)
   const selectClip = useStudioStore((s) => s.selectClip)
@@ -255,7 +255,7 @@ function MarkersSection(props: { onSeek: (t: number) => void; time: number }) {
   )
 }
 
-function ClipPanel() {
+export function ClipPanel() {
   const project = useStudioStore((s) => s.project)
   const clip = useSelectedClip()
   const updateProject = useStudioStore((s) => s.updateProject)
@@ -430,7 +430,7 @@ function ClipPanel() {
   )
 }
 
-function TextPanel() {
+export function TextPanel() {
   const project = useStudioStore((s) => s.project)
   const selectedTextId = useStudioStore((s) => s.selectedTextId)
   const updateProject = useStudioStore((s) => s.updateProject)
@@ -569,7 +569,7 @@ function TextPanel() {
   )
 }
 
-function FilterPanel() {
+export function FilterPanel() {
   const project = useStudioStore((s) => s.project)
   const updateProject = useStudioStore((s) => s.updateProject)
   const cur = filterById(project.filterId)
@@ -622,7 +622,7 @@ function FilterPanel() {
   )
 }
 
-function FxPanel() {
+export function FxPanel() {
   const project = useStudioStore((s) => s.project)
   const updateProject = useStudioStore((s) => s.updateProject)
   return (
@@ -659,7 +659,7 @@ function FxPanel() {
   )
 }
 
-function AdjustPanel() {
+export function AdjustPanel() {
   const project = useStudioStore((s) => s.project)
   const updateProject = useStudioStore((s) => s.updateProject)
   const a = project.adjustments
@@ -685,7 +685,7 @@ function AdjustPanel() {
   )
 }
 
-function AudioPanel() {
+export function AudioPanel() {
   const project = useStudioStore((s) => s.project)
   const updateProject = useStudioStore((s) => s.updateProject)
   return (
@@ -713,7 +713,7 @@ function AudioPanel() {
   )
 }
 
-function CaptionsPanel() {
+export function CaptionsPanel() {
   const project = useStudioStore((s) => s.project)
   const updateProject = useStudioStore((s) => s.updateProject)
   const time = useStudioStore((s) => s.time)
@@ -796,4 +796,27 @@ function CaptionsPanel() {
       </div>
     </div>
   )
+}
+
+/** Panel registry shared by the desktop aside and the mobile bottom sheet. */
+export const PANEL_COMPONENTS: Record<PanelTab, () => JSX.Element> = {
+  media: MediaPanel,
+  clip: ClipPanel,
+  text: TextPanel,
+  filter: FilterPanel,
+  fx: FxPanel,
+  adjust: AdjustPanel,
+  audio: AudioPanel,
+  captions: CaptionsPanel,
+}
+
+export const PANEL_TITLES: Record<PanelTab, string> = {
+  media: 'میدیا',
+  clip: 'دەستکاری',
+  text: 'دەق',
+  filter: 'فلتەر',
+  fx: 'کاریگەری',
+  adjust: 'ڕەنگ',
+  audio: 'دەنگ',
+  captions: 'ژێرنووس',
 }

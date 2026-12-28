@@ -109,6 +109,8 @@ export function Preview() {
     let raf = 0
     let last = performance.now()
     const tick = (now: number) => {
+      // Schedule the next frame first so an error in this frame can never kill playback.
+      raf = requestAnimationFrame(tick)
       const dt = Math.min(0.1, (now - last) / 1000)
       last = now
       const s = useStudioStore.getState()
@@ -155,7 +157,6 @@ export function Preview() {
           if (!s.playing && !video.paused) video.pause()
         }
       }
-      raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
@@ -404,7 +405,7 @@ export function Preview() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div ref={outerRef} className="relative flex min-h-[118px] flex-1 items-center justify-center overflow-hidden p-3">
+      <div ref={outerRef} className="stage-box relative flex min-h-[150px] flex-1 items-center justify-center overflow-hidden p-2 sm:p-3">
         <div
           className="relative overflow-hidden rounded-2xl bg-black shadow-soft ring-1 ring-white/10"
           style={{ width: box.w, height: box.h }}
@@ -571,6 +572,17 @@ export function Preview() {
             </div>
           )}
 
+          {!playing && clip && (
+            <button
+              onClick={() => { if (time >= duration - 0.05) setTime(0); setPlaying(true) }}
+              onPointerDown={(e) => e.stopPropagation()}
+              className="grad-bg absolute left-1/2 top-1/2 z-20 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-white shadow-glow transition active:scale-90 lg:hidden"
+              title="پەخشکردن"
+            >
+              <span className="-mr-1"><IconPlay className="h-7 w-7" /></span>
+            </button>
+          )}
+
           {exportProgress !== null && (
             <div className="absolute inset-0 z-10 grid place-items-center bg-black/70 backdrop-blur-sm">
               <div className="w-64 text-center">
@@ -597,10 +609,10 @@ export function Preview() {
         <button onClick={() => { setPlaying(false); setTime(0) }} className="btn-icon hidden sm:grid" title="وەستاندن و گەڕانەوە بۆ سەرەتا">
           <IconStop className="h-4 w-4" />
         </button>
-        <button onClick={() => { setPlaying(false); setRate(1); setTime(time - 1 / Math.max(1, project.fps)) }} className="btn-icon !w-8" title="فریمێک بۆ دواوە ( , )">
+        <button onClick={() => { setPlaying(false); setRate(1); setTime(time - 1 / Math.max(1, project.fps)) }} className="btn-icon hidden !w-8 sm:grid" title="فریمێک بۆ دواوە ( , )">
           <IconPrevFrame className="h-4 w-4" />
         </button>
-        <button onClick={() => { setPlaying(false); setRate(1); setTime(time + 1 / Math.max(1, project.fps)) }} className="btn-icon !w-8" title="فریمێک بۆ پێشەوە ( . )">
+        <button onClick={() => { setPlaying(false); setRate(1); setTime(time + 1 / Math.max(1, project.fps)) }} className="btn-icon hidden !w-8 sm:grid" title="فریمێک بۆ پێشەوە ( . )">
           <IconNextFrame className="h-4 w-4" />
         </button>
         <span className="shrink-0 font-mono text-xs tabular-nums text-white/85" dir="ltr">{fmt(time)} / {fmt(duration)}</span>
@@ -620,7 +632,7 @@ export function Preview() {
         </button>
         <button
           onClick={() => {
-            const el = outerRef.current?.parentElement
+            const el = outerRef.current
             if (el?.requestFullscreen) void el.requestFullscreen().catch(() => undefined)
           }}
           className="btn-icon" title="پڕ شاشە"
