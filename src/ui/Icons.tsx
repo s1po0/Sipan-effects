@@ -65,3 +65,5 @@ export const IconMask = p('M12 3a9 9 0 1 0 0 18c2 0 3.6-1.3 3.6-3 0-1-.5-1.7-1.3
 
 export const IconFlip = p('M12 4v16M7 8l-3 4 3 4M17 8l3 4-3 4')
 export const IconRotate = p('M21 12a9 9 0 1 1-2.6-6.3M21 3v6h-6')
+export const IconHome = p('M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M9.5 20v-5.5h5V20')
+export const IconGauge = p('M4.5 19a8.5 8.5 0 1 1 15 0M12 15l4-4.5M12 18.5h.01M3 21h18')

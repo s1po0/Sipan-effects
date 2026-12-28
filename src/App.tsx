@@ -1,10 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useStudioStore } from './store/useStudioStore'
 import { TopBar } from './ui/TopBar'
 import { Preview } from './ui/Preview'
 import { Timeline } from './ui/Timeline'
 import { Panels } from './ui/Panels'
-import { ClipQuickBar, MobileDock, MobileSheet, MobileTopBar } from './ui/MobileChrome'
+import { MobileEditor } from './ui/MobileEditor'
 import { McpPanel } from './ui/McpPanel'
 import { ExportModal, ProjectsModal, ShortcutsModal } from './ui/Modals'
 import { IconCheck } from './ui/Icons'
@@ -13,6 +13,18 @@ export default function App() {
   const toast = useStudioStore((s) => s.toast)
   const addMediaFiles = useStudioStore((s) => s.addMediaFiles)
   const notify = useStudioStore((s) => s.notify)
+
+  // Phone (<lg) gets the purpose-built MobileEditor; desktop keeps the
+  // classic shell. Only one stage mounts at a time (no double RAF loops).
+  const [isDesktop, setIsDesktop] = useState<boolean>(
+    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches,
+  )
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
 
   // Drag & drop media anywhere in the studio.
   useEffect(() => {
@@ -122,22 +134,26 @@ export default function App() {
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-ink" dir="rtl">
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-56 bg-[radial-gradient(ellipse_at_top,rgba(255,77,141,.16),transparent_65%)]" />
-      <div className="lg:hidden"><MobileTopBar /></div>
-      <div className="hidden lg:block"><TopBar /></div>
-      <main className="relative z-10 flex min-h-0 flex-1 flex-col lg:flex-row">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <Preview />
-          <Timeline />
-        </div>
-        <ClipQuickBar />
-        <MobileSheet />
-        <MobileDock />
-        <Panels />
-      </main>
-      <McpPanel />
-      <ProjectsModal />
-      <ShortcutsModal />
-      <ExportModal />
+      {isDesktop ? (
+        <>
+          <TopBar />
+          <main className="relative z-10 flex min-h-0 flex-1 flex-row">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+              <Preview />
+              <Timeline />
+            </div>
+            <Panels />
+          </main>
+          <McpPanel />
+          <ProjectsModal />
+          <ShortcutsModal />
+          <ExportModal />
+        </>
+      ) : (
+        <main className="relative z-10 flex min-h-0 flex-1 flex-col">
+          <MobileEditor />
+        </main>
+      )}
       {toast && (
         <div className="fixed bottom-5 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/15 bg-plum2/95 px-4 py-2.5 text-sm font-bold shadow-soft backdrop-blur">
           <span className="grad-bg grid h-6 w-6 place-items-center rounded-full text-white"><IconCheck className="h-3.5 w-3.5" /></span>
