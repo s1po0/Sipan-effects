@@ -25,6 +25,9 @@ const SPARKS = Array.from({ length: 18 }, (_, i) => ({
 /** Extra stage styling while a clip transition is entering or exiting. */
 function animStyle(clip: Clip | null, t: number): React.CSSProperties {
   if (!clip) return {}
+  // At the very first/last frame (paused or scrubbed there) show the full
+  // frame instead of a fully faded one, so the stage never looks black.
+  if (t <= clip.start + 0.001 || t >= clip.start + clip.duration - 0.001) return {}
   const dur = Math.max(0.1, clip.transitionDuration)
   const enter = clip.transition !== 'none' ? (t - clip.start) / dur : 2
   const exit = clip.animationOut !== 'none' ? (clip.start + clip.duration - t) / dur : 2
@@ -125,11 +128,13 @@ export function Preview() {
       const c = activeClipAt(s.project, t)
       const canvas = canvasRef.current
       if (canvas && c?.kind === 'demo') {
-        const ctx = canvas.getContext('2d')
-        if (ctx) {
-          const local = c.trimStart + (t - c.start) * c.speed
-          drawDemoScene(ctx, canvas.width, canvas.height, Math.max(0, local), c.scene)
-        }
+        try {
+          const ctx = canvas.getContext('2d')
+          if (ctx) {
+            const local = c.trimStart + (t - c.start) * c.speed
+            drawDemoScene(ctx, canvas.width, canvas.height, Math.max(0, local), c.scene)
+          }
+        } catch { /* keep the playback loop alive */ }
       }
       const video = videoRef.current
       if (video && c?.kind === 'video') {
@@ -589,7 +594,7 @@ export function Preview() {
         >
           {playing ? <IconPause className="h-5 w-5" /> : <span className="-mr-0.5"><IconPlay className="h-5 w-5" /></span>}
         </button>
-        <button onClick={() => { setPlaying(false); setTime(0) }} className="btn-icon" title="وەستاندن و گەڕانەوە بۆ سەرەتا">
+        <button onClick={() => { setPlaying(false); setTime(0) }} className="btn-icon hidden sm:grid" title="وەستاندن و گەڕانەوە بۆ سەرەتا">
           <IconStop className="h-4 w-4" />
         </button>
         <button onClick={() => { setPlaying(false); setRate(1); setTime(time - 1 / Math.max(1, project.fps)) }} className="btn-icon !w-8" title="فریمێک بۆ دواوە ( , )">

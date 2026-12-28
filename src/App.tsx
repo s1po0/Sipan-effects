@@ -123,7 +123,7 @@ export default function App() {
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-56 bg-[radial-gradient(ellipse_at_top,rgba(255,77,141,.16),transparent_65%)]" />
       <TopBar />
       <main className="relative z-10 flex min-h-0 flex-1 flex-col lg:flex-row">
-        <div className="flex min-h-0 min-w-0 flex-[1.25] flex-col lg:flex-1">
+        <div className="flex min-w-0 shrink-0 flex-col lg:min-h-0 lg:flex-1">
           <Preview />
           <Timeline />
         </div>

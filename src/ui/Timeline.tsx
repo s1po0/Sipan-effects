@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { Caption, Clip, TextOverlay } from '../types'
 import {
   DEMO_SCENES, clipValuesAt, projectDuration, uid, waveformFor, type ClipValues,
@@ -49,6 +49,7 @@ export function Timeline() {
 
   const trackAreaRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<DragState | null>(null)
+  const scrubRef = useRef(false)
   const duration = projectDuration(project)
   const innerW = Math.max(420, duration * pps + 24)
 
@@ -188,6 +189,17 @@ export function Timeline() {
     useStudioStore.getState().notify('زۆوم گونجێندرا بۆ قەبارەی شاشە')
   }
 
+  // Fit the whole timeline into the viewport width on first mount (crucial on
+  // phones, where the default zoom would force sideways scrolling).
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      const el = trackAreaRef.current
+      if (el && el.clientWidth > 0 && duration > 0) setZoomPps((el.clientWidth - 16) / duration)
+    })
+    return () => cancelAnimationFrame(raf)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   return (
     <div className="shrink-0 border-t border-white/10 bg-plum/70 px-3 pb-2.5 pt-1.5 backdrop-blur">
       <div className="mb-1 flex flex-wrap items-center gap-1.5">
@@ -277,7 +289,7 @@ export function Timeline() {
                     onPointerMove={itemMove}
                     onPointerUp={itemUp}
                     onPointerCancel={itemUp}
-                    className={`absolute top-0.5 flex h-[30px] cursor-grab touch-none flex-col justify-between overflow-hidden rounded-lg px-1.5 pb-1 pt-0.5 text-white shadow active:cursor-grabbing ${sel ? 'ring-2 ring-white' : 'ring-1 ring-black/30'}`}
+                    className={`absolute top-[2px] flex h-[32px] cursor-grab touch-none flex-col justify-between overflow-hidden rounded-lg px-1.5 pb-1 pt-0.5 text-white shadow active:cursor-grabbing ${sel ? 'ring-2 ring-white' : 'ring-1 ring-black/30'}`}
                     style={{ left: c.start * pps, width: Math.max(26, c.duration * pps), background: bg }}
                     title={`${c.name} — ${c.duration.toFixed(1)}s · بۆ جووڵان ڕابکێشە`}
                   >

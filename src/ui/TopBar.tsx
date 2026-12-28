@@ -44,7 +44,7 @@ export function TopBar() {
   }
 
   return (
-    <header className="z-30 flex shrink-0 items-center gap-2 border-b border-white/10 bg-plum/85 px-3 py-2 backdrop-blur">
+    <header className="z-30 flex shrink-0 items-center gap-1.5 border-b border-white/10 bg-plum/85 px-2 py-2 backdrop-blur sm:gap-2 sm:px-3">
       <div className="flex min-w-0 items-center gap-2">
         <span className="grad-bg grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white shadow-glow">
           <IconMountain className="h-5 w-5" />
@@ -58,7 +58,7 @@ export function TopBar() {
       <input
         value={project.name}
         onChange={(e) => updateProject((p) => { p.name = e.target.value })}
-        className="mx-1 min-w-0 max-w-[150px] flex-1 rounded-lg bg-transparent px-2 py-1.5 text-sm font-bold text-white/90 outline-none transition hover:bg-white/5 focus:bg-white/5 sm:max-w-[240px]"
+        className="mx-1 hidden min-w-0 max-w-[240px] flex-1 rounded-lg bg-transparent px-2 py-1.5 text-sm font-bold text-white/90 outline-none transition hover:bg-white/5 focus:bg-white/5 min-[480px]:block"
         title="ناوی پڕۆژە"
       />
 
@@ -82,9 +82,9 @@ export function TopBar() {
       <button onClick={() => setProjectsOpen(true)} className="btn-icon" title="پڕۆژەکانم — پاشەکەوت و بارکردن"><IconFolder className="h-4 w-4" /></button>
       <button onClick={() => setShortcutsOpen(true)} className="btn-icon hidden sm:grid" title="کورتبڕەکانی کیبۆرد"><IconKeyboard className="h-4 w-4" /></button>
 
-      <button onClick={() => setMcpOpen(true)} className="relative flex shrink-0 items-center gap-1.5 rounded-xl border border-teal-300/40 bg-teal-400/10 px-3 py-2 text-xs font-extrabold text-teal-100 transition hover:bg-teal-400/20 active:scale-95">
+      <button onClick={() => setMcpOpen(true)} className="relative flex shrink-0 items-center gap-1.5 rounded-xl border border-teal-300/40 bg-teal-400/10 px-2.5 py-2 text-xs font-extrabold text-teal-100 transition hover:bg-teal-400/20 active:scale-95 sm:px-3">
         <IconBot className="h-4 w-4" />
-        MCP <span className="hidden sm:inline">کۆنترۆڵی AI</span>
+        <span className="hidden sm:inline">MCP</span><span className="hidden sm:inline">کۆنترۆڵی AI</span>
       </button>
 
       <button onClick={() => setExportOpen(true)} disabled={exportProgress !== null} className="shrink-0 rounded-xl bg-white px-3 py-2 text-xs font-black text-plum shadow transition hover:bg-amber-50 active:scale-95 disabled:opacity-50">

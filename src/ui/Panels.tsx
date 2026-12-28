@@ -46,7 +46,7 @@ export function Panels() {
   const panel = useStudioStore((s) => s.panel)
   const setPanel = useStudioStore((s) => s.setPanel)
   return (
-    <aside className="panel flex min-h-[150px] min-w-0 flex-1 flex-col lg:min-h-0 lg:flex-none lg:w-[348px] lg:border-s lg:border-white/10">
+    <aside className="panel flex min-h-0 min-w-0 flex-1 flex-col lg:flex-none lg:w-[348px] lg:border-s lg:border-white/10">
       <div className="no-scrollbar flex shrink-0 gap-1 overflow-x-auto border-b border-white/10 px-2 py-2">
         {TABS.map(({ id, label, Icon }) => (
           <button

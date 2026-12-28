@@ -38,7 +38,7 @@
   }
   .grad-bg { background: linear-gradient(135deg, #ff4d8d, #ff7a3d 65%, #ffb03a); }
   .chip {
-    @apply rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-white/80 active:scale-95 transition;
+    @apply whitespace-nowrap rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-white/80 active:scale-95 transition;
   }
   .chip-on {
     @apply border-transparent text-white shadow-glow;
@@ -75,3 +75,4 @@
 input[type='range'] { accent-color: #ff4d8d; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
+.stage-box:fullscreen { height: 100dvh; }

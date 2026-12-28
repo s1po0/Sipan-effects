@@ -43,6 +43,11 @@ function stars(ctx: CanvasRenderingContext2D, w: number, h: number, count: numbe
 
 export function drawDemoScene(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, scene: DemoScene) {
   const spec = SKIES[scene]
+  if (!spec) {
+    ctx.fillStyle = '#17101f'
+    ctx.fillRect(0, 0, w, h)
+    return
+  }
   // sky
   const g = ctx.createLinearGradient(0, 0, 0, h)
   g.addColorStop(0, spec.sky[0]); g.addColorStop(0.55, spec.sky[1]); g.addColorStop(1, spec.sky[2])
