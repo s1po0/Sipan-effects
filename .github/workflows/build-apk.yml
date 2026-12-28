@@ -1,5 +1,8 @@
 name: Build Android APK
 
+permissions:
+  contents: write
+
 # Builds a debug-signed, installable APK of Sipan Effects (Capacitor/Android)
 # and uploads it as a workflow artifact you can download from the run page.
 on:
@@ -91,3 +94,16 @@ jobs:
           name: sipan-effects-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
+
+      # Rolling "latest" release with a stable direct-download URL — works in
+      # any browser without signing in to GitHub (artifact links require login):
+      #   https://github.com/<repo>/releases/download/latest/sipan-effects.apk
+      - name: Publish APK to rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk sipan-effects.apk
+          gh release create latest --target "${{ github.sha }}" --title "Sipan Effects — نوێترین APK" --notes "نوێترین بیلدی خۆکار — run #${{ github.run_number }} · ڤێرژن 2.0.${{ github.run_number }} · commit ${{ github.sha }}" || true
+          gh release upload latest sipan-effects.apk --clobber
+          echo "Direct download: https://github.com/${{ github.repository }}/releases/download/latest/sipan-effects.apk"
